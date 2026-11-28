@@ -97,7 +97,8 @@ const TFX={ law:[{mark:[2,1.15]},'Tower clerks throw writs: hit troops take 15% 
   pub:[{drunk:1},'Tower pints make troops tipsy.'], politics:[{slow:[0.8,0.8]},'Tower leaflets bog troops down.'], ballpark:[{push:0.4},'Tower fastballs knock troops back.'],
   fright:[{slow:[1,0.7]},'Tower candy is sticky: hit troops slow down.'], bonfire:[{burn:[20,2]},'Tower rockets set troops alight.'],
   itdesk:[{slow:[0.8,0.8]},'Tower emails flood troops’ inboxes: hit troops slow down.'],
-  junglecamp:[{poison:[15,2]},'Tower goo is from the eating trials: hit troops feel sick (poison).'] };
+  junglecamp:[{poison:[15,2]},'Tower goo is from the eating trials: hit troops feel sick (poison).'],
+  blackfriday:[{mark:[2,1.15]},'Tower price tags mark troops as reduced: they take 15% more damage.'] };
 for(const th of THEMES){ const f=TFX[th.id]; if(f){ th.towerFx=f[0]; th.towerTxt=f[1]; } }
 
 // ---------------------------------------------------------------- spells costed like Clash Royale (scaled to this game's 1500-HP towers)

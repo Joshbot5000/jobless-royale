@@ -400,6 +400,10 @@ function vehicleMore(p,R,root,x){
     case 'officechair': P(root,'cyl',chrome,0.05,0.5,0.05,0,0.45,0); for(let i=0;i<5;i++){ const a=i/5*TAU; P(root,'rbox2',chrome,0.08,0.05,0.5,Math.cos(a)*0.22,0.2,Math.sin(a)*0.22,0,-a+PI/2); P(root,'sph',mat('#151515'),0.08,0.08,0.08,Math.cos(a)*0.45,0.08,Math.sin(a)*0.45); }
       P(root,'rboxS',body,0.8,0.15,0.75,0,0.75,0); P(root,'rboxS',body,0.75,0.85,0.14,0,1.25,-0.38,-0.12); for(const s2 of [-1,1]) P(root,'rbox2',mat('#151515'),0.08,0.06,0.5,s2*0.4,1.0,0.0);
       { const rd=buildHuman({skin:'#e8b48a',hair:['messy','#3a2414'],outfit:['shirtTie','#dfe8f5','#2f5fd0'],face:['glassesRound'],prop:'laptop'},x.tc); rd.scale.setScalar(0.85); rd.position.set(0,0.55,0.05); root.add(rd); } R.height=1.9; break;
+    case 'trolley': { const wire=mat('#c0c6cc',{s:120,m:0.6}), mesh=mat('#c0c6cc',{op:0.28,s:120}); P(root,'rbox2',wire,0.9,0.05,1.3,0,0.45,0); for(const s2 of [-1,1]){ P(root,'rbox2',mesh,0.03,0.6,1.3,s2*0.45,0.75,0).userData.noOutline=true; P(root,'rbox2',wire,0.05,0.05,1.3,s2*0.45,1.05,0); } P(root,'rbox2',mesh,0.9,0.6,0.03,0,0.75,0.65).userData.noOutline=true; P(root,'rbox2',mesh,0.9,0.6,0.03,0,0.75,-0.65).userData.noOutline=true; P(root,'rbox2',wire,0.9,0.05,0.05,0,1.05,0.65);
+      for(let i=0;i<4;i++) P(root,'rbox2',wire,0.02,0.6,1.3,-0.3+i*0.2,0.75,0); P(root,'cyl',mat('#e5302a'),0.035,1.0,0.035,0,1.1,-0.75,0,0,PI/2); for(const a of [[-0.4,0.55],[0.4,0.55],[-0.4,-0.55],[0.4,-0.55]]) P(root,'cyl',mat('#151515'),0.08,0.05,0.08,a[0],0.08,a[1],0,0,PI/2);
+      for(let i=0;i<3;i++) P(root,'rboxS',mat(['#ffd34d','#3a6aff','#e5302a'][i],{s:40}),0.3,0.3,0.3,-0.25+i*0.25,0.65,0.2-i*0.15);
+      { const rd=buildHuman({skin:'#e8b48a',hair:['messy','#3a2414'],outfit:['hoodie','#e5302a','#ffd34d'],face:['shades']},x.tc); rd.scale.setScalar(0.85); rd.position.set(0,0.45,-0.95); root.add(rd); } R.height=1.8; break; }
     case 'scooter': P(root,'rboxS',body,0.4,0.35,1.0,0,0.45,0); P(root,'rbox2',mat('#151515'),0.36,0.08,0.4,0,0.7,-0.15); P(root,'cyl',chrome,0.03,0.5,0.03,0,0.85,0.4,-0.3); P(root,'rbox2',chrome,0.5,0.03,0.03,0,1.08,0.48);
       P(root,'rboxS',mat('#ffffff',{s:30}),0.45,0.35,0.45,0,0.85,-0.45); P(root,'box',mat('#ffffff',{map:labelTex('PIZZA','#e5302a','#ffffff'),basic:1}),0.46,0.2,0.46,0,0.85,-0.45);
       { const rd=buildHuman({skin:'#e8b48a',hair:['short','#3a2414'],hat:['cap','#e5302a'],outfit:['tshirt','#e5302a','#ffffff']},x.tc); rd.scale.setScalar(0.85); rd.position.set(0,0.35,0.0); root.add(rd); }
@@ -500,6 +504,13 @@ function buildingMore(p,R,root,T,tc){
     // jungle camp
     case 'hut': P(root,'rboxS',mat('#b8904a',{s:15}),1.3,1.1,1.1,0,0.55,0); for(let i=0;i<7;i++) P(root,'cyl',mat('#8a6a2a',{s:15}),0.06,1.1,0.06,-0.6+i*0.2,0.55,0.56); P(root,'cone4',mat('#c8a860',{s:8}),1.25,0.8,1.15,0,1.45,0,0,PI/4);
       P(root,'rbox2',mat('#2a1a10'),0.45,0.62,0.04,0,0.34,0.64); P(root,'rbox2',mat('#ffffff',{map:labelTex('TELL ALL','#ffd34d','#151515'),basic:1}),0.8,0.2,0.02,0,0.82,0.66); P(root,'sph',mat('#e5302a',{e:1}),0.05,0.05,0.05,0.5,0.82,0.67); P(root,'rbox2',T,1.32,0.08,1.12,0,0.04,0); R.height=1.9; R.bell=true; break;
+    // black friday
+    case 'selfcheckout': P(root,'rboxS',mat('#d8dce2',{s:50}),0.9,1.0,0.7,0,0.5,0); P(root,'rbox2',mat('#3a3f48',{s:80}),0.8,0.08,0.6,0,1.04,0); P(root,'rbox2',T,0.92,0.07,0.72,0,0.04,0);
+      { const sc=G0(); sc.position.set(0,1.45,0.05); sc.rotation.x=-0.3; root.add(sc); P(sc,'rbox2',mat('#151515'),0.6,0.42,0.05); P(sc,'rbox2',mat('#ffffff',{map:labelTex('UNEXPECTED ITEM','#ff3b3b','#ffffff'),basic:1}),0.54,0.34,0.01,0,0,0.03); } P(root,'cyl',mat('#3a3f48'),0.03,0.35,0.03,0,1.2,0.05);
+      P(root,'rbox2',mat('#ff3b3b',{e:0.8}),0.5,0.04,0.3,0,1.1,0.1); P(root,'cyl',mat('#e8e8e8',{s:20}),0.18,0.3,0.18,0.55,0.55,0.15); P(root,'cyl',mat('#ff3b3b',{e:1}),0.04,0.18,0.04,-0.35,1.95,-0.2); P(root,'sph',mat('#ff3b3b',{e:1}),0.07,0.07,0.07,-0.35,2.07,-0.2); R.height=2.1; R.bell=true; break;
+    case 'grotto': P(root,'rboxS',mat('#f4f8ff',{s:30}),1.4,1.0,1.1,0,0.5,0); P(root,'cone4',mat('#ffffff',{s:20}),1.35,0.9,1.2,0,1.45,0,0,PI/4); P(root,'rbox2',mat('#b3202a'),0.5,0.75,0.04,0,0.38,0.56);
+      for(let i=0;i<8;i++) P(root,'sph',mat(['#e5302a','#ffd34d','#39d353','#3dd6ff'][i%4],{e:1}),0.05,0.05,0.05,-0.6+i*0.17,1.02,0.58); P(root,'rbox2',mat('#ffffff',{map:labelTex('GROTTO','#b3202a','#ffffff'),basic:1}),0.8,0.2,0.02,0,0.9,0.6);
+      P(root,'cone',mat('#2a6a2a',{s:20}),0.3,0.9,0.3,0.85,0.5,0.35); P(root,'sph',mat('#ffd34d',{e:1}),0.06,0.06,0.06,0.85,0.97,0.35); P(root,'rbox2',T,1.42,0.08,1.12,0,0.04,0); R.height=2.0; break;
     default: P(root,'rboxS',mat(p.color||'#888',{s:40}),1,1,1,0,0.5,0); R.height=1.1;
   }
 }
