@@ -189,6 +189,9 @@ Three.js r128. Procedural models built from smooth lathe and capsule shapes, mer
 ## Audio
 Soft, rounded sound effects (thuds, whooshes, chimes) replace the old square-wave beeps. The built-in theme is generated live with Web Audio: a 16-bar loop of groove, an 8-bar call-and-answer hook, then a 4-bar breather with no lead, so it never nags. Each arena plays in its own key, the menu has a calmer version, and battle music speeds up for double elixir and overtime. **Sound** and **Music** toggles sit on the menu and the pause screen, and are remembered.
 
+## November 29 changes
+Sumo Champion hit speed 1.3s; Star Striker 820 HP; Energy Drink radius 4.5; Tennis Ace range 5; Linebacker hit speed 1.7s; Ice Bucket 60 damage; Slam Dunk 259 damage (all in `src/data_user.js`).
+
 ## News arenas
 A new topical arena is added every week (see `UPDATING.md`).
 - 2026-10-27 · **Election Night** (Politicians) · midterm election week: The Candidate (Stump Speech), Campaign Bus, Filibuster Senator, Spin Doctor, Lobbyist, Fact Checker, and the Legendary Incumbent.

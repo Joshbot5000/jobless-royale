@@ -202,3 +202,11 @@ if(CARDS.sumo) CARDS.sumo.hp=4000;
 { const bi=THEMES.findIndex(t=>t.id==='bonfire');
   if(bi>=0){ const bon=THEMES[bi]; for(const k of bon.pool) if(k!=='hotdogseller'&&CARDS[k]&&!THEMES.some(t=>t!==bon&&t.pool.includes(k))) CARDS[k].hidden=true; THEMES.splice(bi,1); }
   const kt=THEMES.find(t=>t.id==='kitchen'); if(kt&&CARDS.hotdogseller&&!kt.pool.includes('hotdogseller')){ kt.pool.push('hotdogseller'); kt.pool.sort((a,b)=>(CARDS[a].unlock||0)-(CARDS[b].unlock||0)); } }
+
+// ---------------------------------------------------------------- owner's Nov 29 list
+(function(){ const B=(k,o)=>{ if(CARDS[k]) Object.assign(CARDS[k],o); }, S=(k,o)=>{ if(CARDS[k]&&CARDS[k].sp) Object.assign(CARDS[k].sp,o); };
+  B('sumo',{hs:1.3}); B('striker',{hp:820}); S('energydrink',{r:4.5});
+  B('tennis',{range:5}); B('linebacker',{hs:1.7}); S('icebucket',{dmg:60});
+  S('slamdunk',{dmg:259}); B('slamdunk',{desc:'A colossal basketball is dunked onto a small area: 259 damage and a 1s stun. Launched from your King Tower.'});
+  B('icebucket',{desc:'A giant bucket of ice water tips over the area. Every enemy troop and tower inside takes 60 damage and freezes solid for 2s.'});
+})();
