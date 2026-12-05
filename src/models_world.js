@@ -239,6 +239,8 @@ function buildDeco(key,theme,rnd){
     case 'tikiD': P(g,'cyl',c('#8a5a2b'),0.07,1.8,0.08,0,0.9,0); P(g,'cyl',c('#5a3a1a'),0.13,0.25,0.11,0,1.85,0); P(g,'cone',mat('#ff8a1f',{e:1}),0.13,0.4,0.13,0,2.15,0); P(g,'cone',mat('#ffd34d',{e:1}),0.07,0.25,0.07,0,2.1,0.02); break;
     case 'saleSign': P(g,'cyl',c('#333'),0.05,1.5,0.05,0,0.75,0); P(g,'rbox2',mat('#ffffff',{map:labelTex('SALE','#ffd21f','#e5302a'),basic:1}),1.4,0.7,0.06,0,1.7,0); break;
     case 'trolleysD': for(let i=0;i<3;i++){ P(g,'rbox2',mat('#c0c6cc',{s:120,m:0.6}),0.9,0.6,1.2,0,0.6,i*0.35); } P(g,'rbox2',c('#e5302a'),0.95,0.05,0.05,0,0.95,-0.6); break;
+    case 'postboxD': P(g,'cyl',c('#d0202a'),0.4,1.5,0.4,0,0.75,0); P(g,'hemi',c('#d0202a'),0.44,0.3,0.44,0,1.5,0); P(g,'rbox2',c('#151515'),0.42,0.06,0.05,0,1.2,0.39); break;
+    case 'sacksD': for(let i=0;i<4;i++) P(g,'sph',c(['#9a8a6a','#8a7a5a','#a89878','#7a6a4a'][i]),0.45,0.55,0.4,(i%2)*0.6-0.3,0.45+Math.floor(i/2)*0.6,(i%2)*0.2); P(g,'cyl',c('#5a4a2a'),0.08,0.15,0.08,0,1.55,0); break;
     case 'kennel': P(g,'rbox2',c('#c0392b'),1.4,1.0,1.4,0,0.5,0); P(g,'cone4',c('#7a5128'),1.2,0.7,1.2,0,1.35,0,0,PI/4); P(g,'rbox2',c('#222'),0.5,0.6,0.05,0,0.35,0.71); break;
   }
   return g;
