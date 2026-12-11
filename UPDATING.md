@@ -1,5 +1,7 @@
 # Jobless Royale: the weekly news update
 
+> **Paused (December 11 2026).** The owner cut the game down to 13 fixed tiers (see DESIGN.md, "The 13 tiers"), so new arenas are no longer added each week. Don't follow this guide unless the owner turns the weekly update back on.
+
 Every week (Saturday morning) the game gets a new **topical arena** inspired by what is big in the news right now
 (for example a space launch → astronauts, an election → politicians, a World Cup → footballers).
 

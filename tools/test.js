@@ -13,9 +13,12 @@ const FILE='file://'+path.resolve(__dirname,'..','dist','jobless-royale-offline.
   const res=await p.evaluate((focus)=>{
     const out=[], warn=[];
     // data rules
-    for(const th of THEMES){ const chars=th.pool.filter(k=>CARDS[k].type!=='spell'), open=chars.filter(k=>!CARDS[k].unlock);
-      if(open.length<15) out.push(`${th.id}: only ${open.length} characters unlocked from the start (need 15+)`);
-      if(th.pool.filter(k=>CARDS[k].type==='spell').length<4) out.push(`${th.id}: fewer than 4 spells`);
+    // tiers: arenas climb in trophy order; each starter deck only uses cards open on arrival (no ⭐ Pay Packet legendaries)
+    THEMES.forEach((th,i)=>{ if(i&&!(th.trophies>THEMES[i-1].trophies)) out.push(`${th.id}: trophy gate must be above the arena before`);
+      if((th.own||[]).length<5) out.push(`${th.id}: fewer than 5 cards of its own`);
+      for(const k of th.cards) if(!th.pool.includes(k)||CARDS[k].chest||CARDS[k].hidden) out.push(`${th.id}: starter card ${k} isn't open on arrival`);
+      if(th.cards.filter(k=>CARDS[k].champ).length>1) out.push(`${th.id}: starter deck has 2 Champions`); });
+    for(const th of THEMES){
       const st=th.cards; if(st.filter(k=>CARDS[k].type!=='spell').length!==6||st.filter(k=>CARDS[k].type==='spell').length!==2) out.push(`${th.id}: starter deck must be 6 characters + 2 spells`);
       for(const k of th.pool) if(!CARDS[k]) out.push(`${th.id}: missing card ${k}`); }
     for(const k in CARDS){ const c=CARDS[k]; for(const r of [c.death&&c.death.spawn&&c.death.spawn[0],c.spawner&&c.spawner.card,c.sp&&c.sp.card,c.tap&&c.tap.card]) if(r&&!CARDS[r]) out.push(`${k}: references missing card ${r}`);
@@ -25,7 +28,7 @@ const FILE='file://'+path.resolve(__dirname,'..','dist','jobless-royale-offline.
     for(const th of THEMES){ try{ buildArena(th); buildTower(th,'king',0); buildTower(th,'princess',1); }catch(e){ out.push(`arena ${th.id}: ${e.message}`); } }
     // every card on its own
     const run=n=>{ for(let i=0;i<n;i++){ update(0.05); if(i%3===0){ syncUnits(0.15); syncWorld(0.15); } const bad=G.units.find(u=>!isFinite(u.x)||!isFinite(u.y)||!isFinite(u.hp)); if(bad) throw new Error('NaN '+bad.card); } };
-    for(const th of THEMES) for(const k of th.pool){ const c=CARDS[k];
+    for(const th of THEMES) for(const k of (th.own||th.pool)){ const c=CARDS[k];
       try{ newGame(THEMES.indexOf(th),1,'classic',th.cards,th.cards); G.aiTimer=1e9; G.elixir=[10,10];
         ['jury','bull','eagle','sumo','mosquitoes','rover'].forEach((f,i)=>spawnUnit(f,1,4+i*2,19.5,0));
         G.hands[0][0]=k; playCard(0,0,c.type==='spell'?7:8,c.type==='spell'?19.5:22); run(30);
@@ -45,6 +48,11 @@ const FILE='file://'+path.resolve(__dirname,'..','dist','jobless-royale-offline.
         while(!G.over&&s<500){ t0-=0.05; if(t0<=0){ t0=0.7; aiAct(0); } update(0.05); s++; }
         if(i===3&&!G.mission.boss) out.push(`academy ${th.id}: no boss appeared`); if(G.over) shifts.push(th.id+(i+1)+(G.winner===0?'✓':'✗')); }catch(e){ out.push(`academy ${th.id} shift ${i+1}: ${e.message} ${(e.stack||'').split('\n')[1]||''}`); } }
     $('#end').hidden=true;
+    // Dog Park Defence: every dog and every upgrade runs through a few rounds, bosses included
+    try{ tdInit(); for(const ups of [[4,2,0],[0,4,2],[2,0,4]]){ tdNew(0,1); TD.cash=1e6; let x=40; for(const k of TD_ORDER){ tdBuy(k,x,110); x+=70; }
+        TD.towers.forEach(t=>{ t.up=ups.slice(); tdStats(t); }); for(const r of [1,22,30,40]){ TD.round=r-1; tdSpawnRound(); let s=0; while(TD.running&&!TD.over&&s<6000){ tdStep(0.05); s++; } TD.lives=100; TD.over=false; }
+        if(TD.cr.some(o=>!isFinite(o.x))) out.push('dog park defence: NaN critter'); }
+      $('#td').hidden=true; TD=null; }catch(e){ out.push(`dog park defence: ${e.message} ${(e.stack||'').split('\n')[1]||''}`); }
     G=null; return {out,warn,matches,shifts,arenas:THEMES.length,cards:Object.keys(CARDS).length};
   },focus);
   console.log(`${res.arenas} arenas, ${res.cards} cards`); console.log('matches:',res.matches.join(' | ')); console.log('academy shifts finished in 25s of play:',res.shifts.join(' '));

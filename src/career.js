@@ -41,13 +41,18 @@ function payPacket(size,pool,deck,extraWages=0){
     for(const k of left){ r-=weight(k); if(r<=0){ pick=k; break; } }
     left.splice(left.indexOf(pick),1); const [a,b]=RAR_PACK[CARDS[pick].rar]||[1,2]; got[pick]=Math.max(1,Math.round((a+Math.random()*(b-a))*mult)); }
   const cards=[]; for(const k in got){ const e=COLL[k]||(COLL[k]={l:1,c:0}); e.c=(e.c||0)+got[k]; cards.push({id:k,n:got[k]}); }
+  // ⭐ legendary drop: a rare card from an arena you've reached that you don't own yet (guaranteed after a long dry spell)
+  const legs=Object.keys(CARDS).filter(k=>CARDS[k].chest&&!CARDS[k].hidden&&CARDS[k].unlock<=peak&&!(COLL[k]&&COLL[k].got));
+  if(legs.length){ let pity=+store.get('legpity',0)||0; const ch={win:0.07,loss:0.015,draw:0.03,shift:0.15,champ:0.4}[size]||0.02;
+    if(Math.random()<ch||pity>=30){ const k=legs[Math.floor(Math.random()*legs.length)]; const e=COLL[k]||(COLL[k]={l:1,c:0}); e.got=1; cards.unshift({id:k,n:1,leg:true}); pity=0; }
+    else pity++; store.set('legpity',pity); }
   WAGES+=wages; collSave(); return {cards,wages}; }
 // the end-screen reveal: card tiles pop in one by one with "+N"
 function showPacket(el,pk,title){ el.innerHTML=''; if(!pk||(!pk.cards.length&&!pk.wages)){ el.hidden=true; return; }
   const h=document.createElement('div'); h.className='unlockHead'; h.textContent=title||'💼 PAY PACKET'; el.appendChild(h);
   const g=document.createElement('div'); g.className='grid unlockGrid packet';
   pk.cards.forEach((c,i)=>{ requestPortrait(c.id); const t=cardTile(c.id,null,'pk'); t.style.animationDelay=(0.15+i*0.18)+'s';
-    const n=document.createElement('div'); n.className='pkn'; n.textContent='+'+c.n; t.appendChild(n); if(promoReady(c.id)) t.classList.add('canpromo'); g.appendChild(t); });
+    const n=document.createElement('div'); n.className='pkn'; n.textContent=c.leg?'⭐ NEW!':'+'+c.n; t.appendChild(n); if(c.leg){ t.classList.add('legdrop'); setTimeout(()=>sfx('crown'),400+i*180); } if(promoReady(c.id)) t.classList.add('canpromo'); g.appendChild(t); });
   el.appendChild(g);
   const w=document.createElement('div'); w.className='pkw'; w.textContent=`💰 +${pk.wages} Wages`; el.appendChild(w);
   const ready=pk.cards.filter(c=>promoReady(c.id)); if(ready.length){ const r=document.createElement('div'); r.className='tag small pkready'; r.textContent=`⬆️ ${ready.map(c=>CARDS[c.id].short||CARDS[c.id].name).join(', ')} ready for promotion! Tap ${ready.length>1?'them':'it'} in your deck.`; el.appendChild(r); }

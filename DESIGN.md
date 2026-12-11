@@ -189,6 +189,26 @@ Three.js r128. Procedural models built from smooth lathe and capsule shapes, mer
 ## Audio
 Soft, rounded sound effects (thuds, whooshes, chimes) replace the old square-wave beeps. The built-in theme is generated live with Web Audio: a 16-bar loop of groove, an 8-bar call-and-answer hook, then a 4-bar breather with no lead, so it never nags. Each arena plays in its own key, the menu has a calmer version, and battle music speeds up for double elixir and overtime. **Sound** and **Music** toggles sit on the menu and the pause screen, and are remembered.
 
+## The 13 tiers (owner's list, December 11 2026)
+The game is now a trophy ladder of 13 arenas, defined in `src/data_tiers.js` (loaded after every other data file):
+1 Supreme Court (0) · 2 Wall Street (200) · 3 Dog Park (450) · 4 FBI Headquarters (700) · 5 General Hospital (1000) · 6 Hell's Kitchen (1300) ·
+7 Construction Site (1600) · 8 Grand Stadium (2000) · 9 Grand Gallery (2400) · 10 Food Hall (2800, new) · 11 Wild Zoo (3200) ·
+12 The Palace Election (3600, The Palace and Election Night merged: dictating politicians) · 13 The Pub (4000).
+- Every other arena is gone; cards not kept are `hidden`. Each arena's own cards are the owner's list plus extras that fit
+  (Jungle Camp's fun cards and a few Ballpark cards spread across the arenas).
+- Reaching an arena (your best-ever trophies, `peak`, passes its gate) unlocks its cards for **every** deck. `th.own` is an arena's own cards,
+  `th.pool` is everything from Arena 1 up to it. Locked arenas show as grey tiles; the Trophy Road lists the arenas and their cards.
+- ⭐ One legendary per arena (`chest:true`) only drops from Pay Packets once that arena is reached (about 7% of win packets; guaranteed after 30 packets without one).
+- To change the ladder, edit `TIERS` in `src/data_tiers.js`: gate, own cards, starter deck (6 characters + 2 spells, open on arrival), legendary.
+
+## Dog Park Defence (separate game mode, `src/td.js`)
+An original tower-defence mode, unlocked by reaching the Dog Park. Critters (mouse, squirrel, rabbit, fox, raccoon, hedgehog, badger,
+Giant Goose, Mega Goose) walk the path to the picnic in layers: each layer knocked off pays $1 and reveals the smaller critter inside.
+Sneaky critters wear leaf costumes and need a dog that can spot them; hedgehogs ignore blunt hits, badgers ignore sharp ones.
+Four dogs (Cavalier, Golden Retriever, Space Dog and the mode-exclusive Jackpoo), each with three upgrade paths of four tiers:
+one path may go to tier 4 and one other to tier 2. 40 rounds then Freeplay; two maps, three difficulties; finishing pays Wages to the main game.
+Balance check: a headless bot that mixes all four dogs clears Medium; Hard should usually fail before round 30.
+
 ## November 29 changes
 Sumo Champion hit speed 1.3s; Star Striker 820 HP; Energy Drink radius 4.5; Tennis Ace range 5; Linebacker hit speed 1.7s; Ice Bucket 60 damage; Slam Dunk 259 damage (all in `src/data_user.js`).
 

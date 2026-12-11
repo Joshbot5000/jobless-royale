@@ -11,20 +11,29 @@ let SAT=0,SAB=0,TBH=0,W=0,H=0,DPR=1,TOPH=0,PANH=0,PANY=0,cardRects=[],nextRect,e
 const store={ get(k,d){ try{ const v=localStorage.getItem('tr2_'+k); return v===null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ try{ localStorage.setItem('tr2_'+k,JSON.stringify(v)); }catch(e){} } };
 let arenaIdx=clamp(store.get('arena',0),0,THEMES.length-1), diffIdx=clamp(store.get('diff',1),0,2), modeKey=MODES[store.get('mode','classic')]?store.get('mode','classic'):'classic';
 let trophies=store.get('trophies',0), best=store.get('best',{}), streak=store.get('streak',0);
+// peak: the most trophies you've ever had. Arenas (and their cards) stay open once reached, like a trophy ladder.
+let peak=Math.max(store.get('peak',0),trophies); store.set('peak',peak);
+const arenaOpen=i=>(THEMES[i].trophies||0)<=peak;
+// highest arena you've reached; you play there by default, and can go back to any arena below it
+const topArena=()=>{ let i=0; THEMES.forEach((t,j)=>{ if(arenaOpen(j)) i=j; }); return i; };
+if(!arenaOpen(arenaIdx)) arenaIdx=topArena();
 const PLAYABLE=Object.keys(CARDS).filter(k=>!CARDS[k].hidden);
 // ---------------------------------------------------------------- decks & trophy road: 6 characters + 2 spells, max one Champion
 const DECK_CHARS=6, DECK_SPELLS=2;
 const isSpell=id=>CARDS[id].type==='spell';
-const unlocked=id=>(CARDS[id].unlock||0)<=trophies;
+// a card is yours once you've reached its arena; the ⭐ legendaries also have to drop from a Pay Packet first
+const owned=id=>{ collLoad(); return !!(COLL[id]&&COLL[id].got); };
+const unlocked=id=>(CARDS[id].unlock||0)<=peak&&(!CARDS[id].chest||owned(id));
+const lockText=id=>CARDS[id].chest&&(CARDS[id].unlock||0)<=peak?'⭐ Pay Packet drop':CARDS[id].chest?`⭐ ${THEMES[CARDS[id].arena].name} Pay Packets`:`🏆 ${CARDS[id].unlock} · ${THEMES[CARDS[id].arena].name}`;
 const champCount=d=>d.filter(k=>CARDS[k].champ).length;
 function deckValid(d){ return d.filter(k=>!isSpell(k)).length===DECK_CHARS&&d.filter(isSpell).length===DECK_SPELLS&&champCount(d)<=1&&d.every(k=>CARDS[k]&&unlocked(k)); }
 function fillDeck(d,pool){ d=d.slice();
   for(const k of pool){ if(d.includes(k)||!unlocked(k)) continue; const ch=d.filter(x=>!isSpell(x)), sp=d.filter(isSpell);
     if(isSpell(k)){ if(sp.length<DECK_SPELLS) d.push(k); } else if(ch.length<DECK_CHARS&&!(CARDS[k].champ&&champCount(d))) d.push(k); }
   return d; }
-function loadDeck(th){ let d=(store.get('deck_'+th.id,null)||[]).filter(k=>CARDS[k]&&th.pool.includes(k)&&unlocked(k)); if(!deckValid(d)) d=fillDeck(d,th.pool); return d; }
+function loadDeck(th){ let d=(store.get('deck_'+th.id,null)||th.cards).filter(k=>CARDS[k]&&th.pool.includes(k)&&unlocked(k)); if(!deckValid(d)) d=fillDeck(d,th.pool); return d; }
 let mixDeck=(store.get('mix',null)||[]).filter(k=>CARDS[k]&&!CARDS[k].hidden&&unlocked(k));
-if(!deckValid(mixDeck)) mixDeck=['judge','bull','jury','eagle','rottweiler','firefighter','asteroid','defib'];
+if(!deckValid(mixDeck)) mixDeck=THEMES[0].cards.slice();
 let arenaDeck=loadDeck(THEMES[arenaIdx]), swapPick=null;
 QUALITY.outlines=QUALITY.shadows=store.get('quality','high')==='high';
 
@@ -508,10 +517,10 @@ function randomDeck(pool){
 // AI decks: Rookie plays the starter deck, Knight plays cards a little ahead of your trophies, Champion plays the whole pool.
 function aiDeckFor(th){
   if(diffIdx===0) return th.cards.slice();
-  const cap=diffIdx===1?Math.max(400,trophies+300):1e9;
+  const cap=diffIdx===1?Math.max(th.trophies||0,peak):1e9;
   return randomDeck(th.pool.filter(k=>CARDS[k].unlock<=cap))||th.cards.slice();
 }
-function aiMixDeck(){ const cap=diffIdx===2?1e9:Math.max(400,trophies+300); return randomDeck(PLAYABLE.filter(k=>CARDS[k].unlock<=cap))||THEMES[0].cards.slice(); }
+function aiMixDeck(){ const cap=diffIdx===2?1e9:peak; return randomDeck(PLAYABLE.filter(k=>CARDS[k].unlock<=cap))||THEMES[0].cards.slice(); }
 function startBattle(){
   initAudio(); $('#menu').hidden=true; $('#end').hidden=true; menuPreview=null; infoCard=null;
   const mix=modeKey==='mix', th=THEMES[arenaIdx];
@@ -527,7 +536,7 @@ function startBattle(){
   last=performance.now(); fpsAcc=0; fpsN=0; Music.stop(); Music.kick();
 }
 $('#playBtn').onclick=startBattle; $('#againBtn').onclick=()=>{ if(G&&G.aitour){ G=null; aitPlay(); return; } if(G&&G.mission){ acStart(G.mission.th,G.mission.i); return; } if(G&&G.online){ netRematch(); return; } startBattle(); };
-$('#nextBtn').onclick=()=>{ if(G&&G.mission){ acStart(G.mission.th,G.mission.i+1); return; } arenaIdx=(arenaIdx+1)%THEMES.length; store.set('arena',arenaIdx); arenaDeck=loadDeck(THEMES[arenaIdx]); startBattle(); };
+$('#nextBtn').onclick=()=>{ if(G&&G.mission){ acStart(G.mission.th,G.mission.i+1); return; } do{ arenaIdx=(arenaIdx+1)%THEMES.length; }while(!arenaOpen(arenaIdx)); store.set('arena',arenaIdx); arenaDeck=loadDeck(THEMES[arenaIdx]); startBattle(); };
 $('#menuBtn').onclick=()=>{ if(G&&G.aitour){ G=null; Music.stop(); setTimeout(()=>Music.kick(),0); startPreview(); aitShow(); return; } if(G&&G.mission){ const a=G.mission.th; G=null; Music.stop(); setTimeout(()=>Music.kick(),0); startPreview(); openAcademy(a); return; } if(G&&G.tour){ tourBackFromMatch(); return; } if(G&&G.online){ netLeave(); return; } G=null; showMenu(); };
 function showEnd(){ Music.stop();
   $('#nextBtn').textContent='NEXT ARENA ▶'; $('#endPacket').hidden=true; $('#endTro').textContent='';
@@ -544,16 +553,18 @@ function showEnd(){ Music.stop();
       $('#endSub').textContent=w===0?`You beat ${G.foe}!`:`${G.foe} goes through. Stay to watch the bracket!`; showPacket($('#endPacket'),payPacket(w===0?'win':'loss',th.pool,G.myDeck||[]),w===0?'💼 PAY PACKET':'💼 CONSOLATION PAY'); }
     $('#end').hidden=false; return; }
   const delta = w===0 ? 25+G.crowns[0]*5 : w===1 ? -15 : 0;
-  const before=trophies;
-  trophies=Math.max(0,trophies+delta); store.set('trophies',trophies);
-  const fresh=Object.keys(CARDS).filter(k=>!CARDS[k].hidden&&CARDS[k].unlock>before&&CARDS[k].unlock<=trophies);
+  const before=peak, topBefore=topArena();
+  trophies=Math.max(0,trophies+delta); store.set('trophies',trophies); peak=Math.max(peak,trophies); store.set('peak',peak);
+  const fresh=Object.keys(CARDS).filter(k=>!CARDS[k].hidden&&!CARDS[k].chest&&CARDS[k].unlock>before&&CARDS[k].unlock<=peak);
   const ul=$('#endUnlock'); ul.innerHTML='';
+  if(topArena()>topBefore){ const na=THEMES[topArena()]; const h=document.createElement('div'); h.className='unlockHead newArena'; h.textContent=`🏟️ NEW ARENA: ${na.emoji} ${na.name.toUpperCase()}!`; ul.appendChild(h);
+    arenaIdx=topArena(); store.set('arena',arenaIdx); arenaDeck=loadDeck(na); }
   if(fresh.length){ const here=fresh.filter(k=>th.pool.includes(k)); const show=(here.length?here:fresh).slice(0,4);
     const h=document.createElement('div'); h.className='unlockHead'; h.textContent=`🔓 ${fresh.length} NEW CARD${fresh.length>1?'S':''} UNLOCKED!`; ul.appendChild(h);
     const g=document.createElement('div'); g.className='grid unlockGrid'; show.forEach(id=>{ requestPortrait(id); g.appendChild(cardTile(id,null,'new')); }); ul.appendChild(g);
-    if(fresh.length>show.length){ const m=document.createElement('div'); m.className='tag small'; m.textContent=`+${fresh.length-show.length} more across the other arenas`; ul.appendChild(m); }
+    if(fresh.length>show.length){ const m=document.createElement('div'); m.className='tag small'; m.textContent=`+${fresh.length-show.length} more`; ul.appendChild(m); }
     sfx('crown'); }
-  ul.hidden=!fresh.length;
+  ul.hidden=!ul.children.length;
   const pk=payPacket(w===0?'win':w===1?'loss':'draw',modeKey==='mix'?PLAYABLE:th.pool,G.myDeck||curDeck(),w===0?G.crowns[0]*5:0);
   showPacket($('#endPacket'),pk,w===0?'💼 PAY PACKET':'💼 CONSOLATION PAY');
   streak = w===0 ? streak+1 : 0; store.set('streak',streak);
@@ -583,8 +594,10 @@ function arenaTile(i){
   b.style.background=`linear-gradient(160deg, ${th.sky[1]} 0%, ${th.ground[1]} 55%, ${th.outer} 100%)`;
   const stars=best[th.id]||0;
   const fresh=th.added&&(Date.now()-Date.parse(th.added))<7*864e5;
-  b.innerHTML=(fresh?`<span class="anew">NEW · ${th.news||'In the news'}</span>`:'')+`<span class="aemoji">${th.emoji}</span><span class="aname">${th.name}</span><span class="ajob">${th.job}</span><span class="astars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</span>`;
+  b.innerHTML=(fresh?`<span class="anew">NEW · ${th.news||'In the news'}</span>`:'')+`<span class="aemoji">${th.emoji}</span><span class="aname">${th.name}</span><span class="ajob">Arena ${i+1} · ${th.job}</span><span class="astars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</span>`;
   const kc=portraitCache['king:'+i]; if(kc){ const c=document.createElement('canvas'); c.width=128; c.height=160; c.className='aking'; c.getContext('2d').drawImage(kc,0,0,128,160); b.appendChild(c); } else requestPortrait('king:'+i);
+  if(!arenaOpen(i)){ b.classList.add('alocked'); b.innerHTML=`<span class="aemoji">🔒</span><span class="aname">${th.name}</span><span class="ajob">Arena ${i+1}</span><span class="astars">🏆 ${th.trophies}</span>`;
+    b.onclick=()=>{ $('#info').innerHTML=`<b>${th.emoji} Arena ${i+1}: ${th.name}</b><br>🔒 Reach 🏆 ${th.trophies} to play here and unlock its ${th.own.length} cards (${th.trophies-trophies} to go).`; }; return b; }
   b.onclick=()=>{ arenaIdx=i; store.set('arena',i); arenaDeck=loadDeck(th); swapPick=null; renderMenu(); startPreview(); Music.kick(); };
   return b;
 }
@@ -603,12 +616,12 @@ function cardTraits(d){ const t=[], a=d.atk||{}, oh=d.onHit||{}, sp=d.sp||{};
   if(d.death) t.push('Death effect');
   return t; }
 function cardInfo(id){ const d=CARDS[id]; const kind=d.type==='spell'?'Spell':d.type==='building'?'Building':d.champ?'Champion':'Troop';
-  const lock=!unlocked(id)?`<br><span class="lockline">🔒 Unlocks at 🏆 ${d.unlock}</span>`:'';
+  const lock=!unlocked(id)?`<br><span class="lockline">🔒 ${d.chest?(d.unlock<=peak?'Legendary: drops from Pay Packets':`Legendary: drops from Pay Packets once you reach ${THEMES[d.arena].name} (🏆 ${d.unlock})`):`Unlocks when you reach ${THEMES[d.arena].emoji} ${THEMES[d.arena].name} at 🏆 ${d.unlock}`}</span>`:'';
   (INFO_EL&&document.body.contains(INFO_EL)?INFO_EL:$('#info')).innerHTML=`<b>${d.name}</b> · ${d.cost} Broke Bucks · ${kind}<br>${d.desc}`+(d.hp?`<br><span class="dim">HP ${d.hp}${d.count>1?' ×'+d.count:''} · ${d.targets==='buildings'?'Targets buildings':d.targets==='all'?'Hits air & ground':'Hits ground'}${d.flying?' · Flying':''}${d.range>1.5?' · Range '+d.range:''}</span>`:'')+(cardTraits(d).length?`<br><span class="traits">${cardTraits(d).map(x=>`<i>${x}</i>`).join('')}</span>`:'')+lock+promoLine(id); }
 let INFO_EL=null, onPromoDone=null;
 function cardTile(id,onTap,extra=''){
   const b=document.createElement('button'); b.type='button'; b.className='cardtile '+extra; b.id='card-'+id+(extra?'-'+extra.split(' ')[0]:''); const lk=!unlocked(id);
-  b.setAttribute('aria-label',CARDS[id].name+', '+CARDS[id].cost+' Broke Bucks'+(lk?', locked until '+CARDS[id].unlock+' trophies':''));
+  b.setAttribute('aria-label',CARDS[id].name+', '+CARDS[id].cost+' Broke Bucks'+(lk?', locked: '+lockText(id):''));
   b.dataset.card=id; const c=document.createElement('canvas'); drawTileFace(c,id);
   b.appendChild(c); lvBadges(b,id);
   if(swapPick===id) b.classList.add('pick');
@@ -636,7 +649,7 @@ function cardBack(id){ const lv=cardLv(id), d=lv>1?scaleCard(CARDS[id],lvMul(lv)
   return el; }
 function drawTileFace(c,id){ const w=88,h=110, lk=!unlocked(id); c.width=w*2; c.height=h*2; const x=c.getContext('2d'); drawCardFace(x,id,w,h,2);
   if(lk){ x.save(); x.scale(2,2); x.fillStyle='rgba(12,16,34,.72)'; rrp(x,0,0,w,h,w*0.1); x.fill(); x.font=`${w*0.34}px ${FONT}`; x.textAlign='center'; x.textBaseline='middle'; x.fillText('🔒',w/2,h*0.36);
-    x.font=`${w*0.17}px ${FONT}`; x.lineWidth=3; x.strokeStyle='#14161c'; x.strokeText('🏆'+CARDS[id].unlock,w/2,h*0.62); x.fillStyle='#ffd34d'; x.fillText('🏆'+CARDS[id].unlock,w/2,h*0.62); x.restore(); }
+    x.font=`${w*0.17}px ${FONT}`; x.lineWidth=3; x.strokeStyle='#14161c'; const lt=CARDS[id].chest?'⭐ Packet':'🏆'+CARDS[id].unlock; x.strokeText(lt,w/2,h*0.62); x.fillStyle='#ffd34d'; x.fillText(lt,w/2,h*0.62); x.restore(); }
 }
 function emptySlot(label){ const e=document.createElement('div'); e.className='cardtile empty'; e.innerHTML=`<span>${label}</span>`; return e; }
 // One tap: a fresh legal deck (6 characters incl. a Champion + 2 spells) from every unlocked card in this arena, or the whole game in Mix & Match.
@@ -677,7 +690,7 @@ function deckEditor(el,th,mix,onChange){
       deck=deck.map(k=>k===id?pick:k); pick=null; sfx('pop'); }
     else deck=deck.filter(k=>k!==id);
     save(); render(); }
-  function tapColl(id){ if(!unlocked(id)){ say(`<b>${CARDS[id].name}</b><br>🔒 Unlocks at 🏆 ${CARDS[id].unlock}`); return; }
+  function tapColl(id){ if(!unlocked(id)){ say(`<b>${CARDS[id].name}</b><br>🔒 ${lockText(id)}`); return; }
     const sp=isSpell(id), n=deck.filter(k=>isSpell(k)===sp).length;
     if(pick===id){ pick=null; render(); return; }
     if(n<(sp?DECK_SPELLS:DECK_CHARS)&&!(CARDS[id].champ&&champCount(deck))){ deck=deck.concat([id]); pick=null; save(); render(); sfx('pop'); return; }
@@ -695,13 +708,12 @@ function deckEditor(el,th,mix,onChange){
   render(); return {get deck(){ return deck.slice(); }, get valid(){ return deckValid(deck); }, render};
 }
 function renderRoad(){
-  const th=THEMES[arenaIdx], list=$('#roadList'); list.innerHTML='';
-  $('#roadTro').textContent=`🏆 ${trophies}`; $('#roadArena').textContent=`${th.emoji} Showing ${th.name} unlocks`;
-  for(const step of UNLOCK_STEPS){ if(!step) continue;
-    const here=th.pool.filter(k=>CARDS[k].unlock===step), all=Object.keys(CARDS).filter(k=>!CARDS[k].hidden&&CARDS[k].unlock===step);
-    const row=document.createElement('div'); row.className='roadRow'+(trophies>=step?' done':'');
-    row.innerHTML=`<div class="roadStep"><span>🏆</span>${step}</div><div class="roadInfo">${trophies>=step?'✅ Unlocked':'🔒 '+(step-trophies)+' to go'}<br><span class="dim">${all.length} cards across all arenas</span></div>`;
-    const g=document.createElement('div'); g.className='roadCards'; here.forEach(id=>{ requestPortrait(id); g.appendChild(cardTile(id,null,'road')); }); row.appendChild(g); list.appendChild(row); }
+  const list=$('#roadList'); list.innerHTML='';
+  $('#roadTro').textContent=`🏆 ${trophies}`+(peak>trophies?`  (best ${peak})`:''); $('#roadArena').textContent='Win battles to climb the arenas. Every arena you reach unlocks its cards for all your decks.';
+  THEMES.forEach((th,i)=>{ const open=arenaOpen(i);
+    const row=document.createElement('div'); row.className='roadRow'+(open?' done':'')+(i===topArena()?' here':'');
+    row.innerHTML=`<div class="roadStep"><span>${open?th.emoji:'🔒'}</span>${th.trophies}</div><div class="roadInfo"><b>Arena ${i+1}: ${th.name}</b><br>${open?(i===topArena()?'📍 You are here':'✅ Reached'):'🏆 '+(th.trophies-trophies)+' to go'}</div>`;
+    const g=document.createElement('div'); g.className='roadCards'; th.own.forEach(id=>{ requestPortrait(id); g.appendChild(cardTile(id,null,'road')); }); row.appendChild(g); list.appendChild(row); });
 }
 $('#randBtn').onclick=$('#randBtn2').onclick=()=>{ initAudio(); randomizeDeck(); };
 $('#roadBtn').onclick=()=>{ $('#menu').hidden=true; $('#road').hidden=false; renderRoad(); };
@@ -723,11 +735,13 @@ function renderMenu(){
   if(mix){ for(const t of THEMES){ const ids=t.pool.filter(k=>!deck.includes(k)&&unlocked(k)); if(!ids.length) continue; const hd=document.createElement('div'); hd.className='collgroup'; hd.textContent=`${t.emoji} ${t.name}`; col.appendChild(hd);
       ids.forEach(id=>{ requestPortrait(id); col.appendChild(cardTile(id,collTap,'coll')); }); }
     $('#collHead').textContent='ALL UNLOCKED CARDS · tap to add'; }
-  else { const ids=pool.filter(k=>!deck.includes(k)); const open=pool.filter(unlocked).length;
-    ids.forEach(id=>{ requestPortrait(id); col.appendChild(cardTile(id,collTap,'coll')); });
+  else { const open=pool.filter(unlocked).length;
+    for(let ti=THEMES.indexOf(th);ti>=0;ti--){ const t=THEMES[ti], ids=t.own.filter(k=>!deck.includes(k)); if(!ids.length) continue;
+      const hd=document.createElement('div'); hd.className='collgroup'; hd.textContent=`${t.emoji} ${t.name}`; col.appendChild(hd);
+      ids.forEach(id=>{ requestPortrait(id); col.appendChild(cardTile(id,collTap,'coll')); }); }
     $('#collHead').textContent=`${th.emoji} ${th.name.toUpperCase()} CARDS · ${open}/${pool.length} unlocked`; }
   $('#deckPeek').textContent='Deck: '+chars.concat(spells).map(k=>CARDS[k].short||CARDS[k].name).join(' · ');
-  const nx=UNLOCK_STEPS.find(v=>v>trophies); $('#nextUnlock').textContent=nx?`Next unlock at 🏆 ${nx} (${nx-trophies} to go)`:'Every card unlocked!';
+  const na=THEMES.find((t,j)=>!arenaOpen(j)); $('#nextUnlock').textContent=na?`Next arena: ${na.emoji} ${na.name} at 🏆 ${na.trophies} (${na.trophies-trophies} to go)`:'Every arena reached!';
   $('#trophies').textContent=`🏆 ${trophies}`+(streak>1?`  🔥${streak}`:''); collLoad(); $('#wages').textContent=`💰 ${WAGES}`;
   const need=(DECK_CHARS-chars.length)+(DECK_SPELLS-spells.length);
   $('#playBtn').disabled = !ok;

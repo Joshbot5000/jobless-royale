@@ -39,6 +39,7 @@ function acRender(){ const list=$('#acList'), dept=$('#acDept'); acLoad();
       b.style.background=`linear-gradient(160deg, ${th.sky[1]} 0%, ${th.ground[1]} 55%, ${th.outer} 100%)`;
       const next=s.findIndex(x=>!x);
       b.innerHTML=`<span class="aemoji">${th.emoji}</span><span class="aname">${th.name}</span><span class="ajob">${j.emoji||''} ${j.title}</span><span class="astars">${s.map(x=>x?'★':'☆').join('')} <small>${s.reduce((a,b)=>a+b,0)}/12</small></span>${next<0?'<span class="acdone">✓ CLEARED</span>':''}`;
+      if(!arenaOpen(i)){ b.classList.add('alocked'); b.innerHTML=`<span class="aemoji">🔒</span><span class="aname">${th.name}</span><span class="astars">Reach 🏆 ${th.trophies}</span>`; b.onclick=null; list.appendChild(b); return; }
       b.onclick=()=>{ acSel=i; acRender(); $('#academy').scrollTop=0; }; list.appendChild(b); });
     return; }
   const th=THEMES[acSel], s=acStars(th.id), j=jobOf(th); list.hidden=true; dept.hidden=false;
