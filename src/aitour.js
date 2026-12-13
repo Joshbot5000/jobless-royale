@@ -6,7 +6,7 @@
 // =====================================================================
 let AITOUR=null;
 const AIT_ROUNDS=['QUARTER-FINAL','SEMI-FINAL','FINAL'];
-function aitNew(){ const th=THEMES[arenaIdx]; const mode=modeKey;
+function aitNew(){ const th=THEMES[arenaIdx]; const mode=modeKey==='draft'?'classic':modeKey;
   const names=shuffle(THEMES.flatMap(t=>t.foes||[]).filter((v,i,a)=>a.indexOf(v)===i)).slice(0,7);
   while(names.length<7) names.push('Rival '+(names.length+1));
   const players=shuffle([{name:myTourName(),me:1}].concat(names.map(n=>({name:n}))));

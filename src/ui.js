@@ -13,6 +13,7 @@ let arenaIdx=clamp(store.get('arena',0),0,THEMES.length-1), diffIdx=clamp(store.
 let trophies=store.get('trophies',0), best=store.get('best',{}), streak=store.get('streak',0);
 // peak: the most trophies you've ever had. Arenas (and their cards) stay open once reached, like a trophy ladder.
 let peak=Math.max(store.get('peak',0),trophies); store.set('peak',peak);
+if(modeKey==='draft'&&peak<THEMES[1].trophies) modeKey='classic';
 const arenaOpen=i=>(THEMES[i].trophies||0)<=peak;
 // highest arena you've reached; you play there by default, and can go back to any arena below it
 const topArena=()=>{ let i=0; THEMES.forEach((t,j)=>{ if(arenaOpen(j)) i=j; }); return i; };
@@ -521,21 +522,23 @@ function aiDeckFor(th){
   return randomDeck(th.pool.filter(k=>CARDS[k].unlock<=cap))||th.cards.slice();
 }
 function aiMixDeck(){ const cap=diffIdx===2?1e9:peak; return randomDeck(PLAYABLE.filter(k=>CARDS[k].unlock<=cap))||THEMES[0].cards.slice(); }
-function startBattle(){
-  initAudio(); $('#menu').hidden=true; $('#end').hidden=true; menuPreview=null; infoCard=null;
+// pre: decks already chosen elsewhere (the Draft) as {me, ai, lvl}
+function startBattle(pre){
+  initAudio(); if(pre&&!pre.me) pre=null; if(modeKey==='draft'&&!pre&&!AUTOTEST){ openDraft(); return; }
+  $('#menu').hidden=true; $('#end').hidden=true; menuPreview=null; infoCard=null;
   const mix=modeKey==='mix', th=THEMES[arenaIdx];
   if(!mix) arenaDeck=loadDeck(th);
-  const deck=mix?mixDeck:arenaDeck;
-  if(!deckValid(deck)&&!AUTOTEST){ $('#menu').hidden=false; renderMenu(); return; }
+  const deck=pre?pre.me:mix?mixDeck:arenaDeck;
+  if(!pre&&!deckValid(deck)&&!AUTOTEST){ $('#menu').hidden=false; renderMenu(); return; }
   if(!AUTOTEST) readyDeck(deck);
-  const aiDeck=mix?aiMixDeck():aiDeckFor(th);
+  const aiDeck=pre?pre.ai:mix?aiMixDeck():aiDeckFor(th);
   newGame(arenaIdx,diffIdx,modeKey,AUTOTEST?aiDeckFor(th):deck,aiDeck);
-  if(!AUTOTEST){ G.lvl=[deckLevels(deck),aiLevels(aiDeck,deck)]; G.myDeck=deck.slice(); }
+  if(!AUTOTEST){ G.lvl=pre?pre.lvl:[deckLevels(deck),aiLevels(aiDeck,deck)]; G.myDeck=deck.slice(); }
   ensureZone(); hideGhost(); emoteOpen=false; fitCamera(W,H,TOPH,PANH);
   G.hands[0].concat(G.queues[0]).forEach(requestPortrait);
   last=performance.now(); fpsAcc=0; fpsN=0; Music.stop(); Music.kick();
 }
-$('#playBtn').onclick=startBattle; $('#againBtn').onclick=()=>{ if(G&&G.aitour){ G=null; aitPlay(); return; } if(G&&G.mission){ acStart(G.mission.th,G.mission.i); return; } if(G&&G.online){ netRematch(); return; } startBattle(); };
+$('#playBtn').onclick=()=>startBattle(); $('#againBtn').onclick=()=>{ if(G&&G.aitour){ G=null; aitPlay(); return; } if(G&&G.mission){ acStart(G.mission.th,G.mission.i); return; } if(G&&G.online){ netRematch(); return; } startBattle(); };
 $('#nextBtn').onclick=()=>{ if(G&&G.mission){ acStart(G.mission.th,G.mission.i+1); return; } do{ arenaIdx=(arenaIdx+1)%THEMES.length; }while(!arenaOpen(arenaIdx)); store.set('arena',arenaIdx); arenaDeck=loadDeck(THEMES[arenaIdx]); startBattle(); };
 $('#menuBtn').onclick=()=>{ if(G&&G.aitour){ G=null; Music.stop(); setTimeout(()=>Music.kick(),0); startPreview(); aitShow(); return; } if(G&&G.mission){ const a=G.mission.th; G=null; Music.stop(); setTimeout(()=>Music.kick(),0); startPreview(); openAcademy(a); return; } if(G&&G.tour){ tourBackFromMatch(); return; } if(G&&G.online){ netLeave(); return; } G=null; showMenu(); };
 function showEnd(){ Music.stop();
@@ -722,7 +725,8 @@ function renderMenu(){
   INFO_EL=null; onPromoDone=null;
   const ag=$('#arenas'); ag.innerHTML=''; THEMES.forEach((_,i)=>ag.appendChild(arenaTile(i)));
   const mg=$('#modes'); mg.innerHTML='';
-  for(const k in MODES){ const m=MODES[k]; const b=document.createElement('button'); b.type='button'; b.className='mode'+(k===modeKey?' on':''); b.id='mode-'+k; b.innerHTML=`<span>${m.icon}</span>${m.name}`; b.onclick=()=>{ modeKey=k; store.set('mode',k); swapPick=null; renderMenu(); }; mg.appendChild(b); }
+  for(const k in MODES){ const m=MODES[k]; const b=document.createElement('button'); b.type='button'; b.className='mode'+(k===modeKey?' on':''); b.id='mode-'+k; b.innerHTML=`<span>${m.icon}</span>${m.name}`; b.onclick=()=>{ if(m.draft&&!arenaOpen(1)){ $('#info').innerHTML=`<b>🎴 Draft</b><br>🔒 Reach ${THEMES[1].emoji} ${THEMES[1].name} (🏆 ${THEMES[1].trophies}) to unlock Draft battles.`; return; } modeKey=k; store.set('mode',k); swapPick=null; renderMenu(); };
+    if(m.draft&&!arenaOpen(1)) b.classList.add('alocked'); mg.appendChild(b); }
   $('#modeDesc').textContent=MODES[modeKey].desc;
   const th=THEMES[arenaIdx], mix=modeKey==='mix', deck=curDeck();
   const chars=deck.filter(k=>!isSpell(k)), spells=deck.filter(isSpell), ok=deckValid(deck);
@@ -744,8 +748,8 @@ function renderMenu(){
   const na=THEMES.find((t,j)=>!arenaOpen(j)); $('#nextUnlock').textContent=na?`Next arena: ${na.emoji} ${na.name} at 🏆 ${na.trophies} (${na.trophies-trophies} to go)`:'Every arena reached!';
   $('#trophies').textContent=`🏆 ${trophies}`+(streak>1?`  🔥${streak}`:''); collLoad(); $('#wages').textContent=`💰 ${WAGES}`;
   const need=(DECK_CHARS-chars.length)+(DECK_SPELLS-spells.length);
-  $('#playBtn').disabled = !ok;
-  $('#playBtn').textContent = ok ? 'BATTLE' : need>0 ? `PICK ${need} MORE` : 'FIX DECK';
+  $('#playBtn').disabled = !ok&&modeKey!=='draft';
+  $('#playBtn').textContent = modeKey==='draft' ? 'DRAFT & BATTLE' : ok ? 'BATTLE' : need>0 ? `PICK ${need} MORE` : 'FIX DECK';
   document.querySelectorAll('#diffSeg button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.d===diffIdx)));
   document.querySelectorAll('#qualSeg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.q===(QUALITY.shadows?'high':'smooth'))));
 }

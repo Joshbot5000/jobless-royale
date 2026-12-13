@@ -17,7 +17,7 @@ const MODES={
   rush:{name:'Rush Hour',icon:'⚡',time:150,elixir:3,desc:'Triple Broke Bucks from the first second. Pure chaos, constant pushes.'},
   sudden:{name:'Sudden Death',icon:'💀',time:120,elixir:2,sudden:true,desc:'Double elixir. The first tower to fall ends the match.'},
   rage:{name:'Rage',icon:'💢',time:180,elixir:2,speedMul:2,desc:'Everything moves twice as fast and your Broke Bucks pay out at double speed. Total carnage.'},
-  mix:{name:'Mix & Match',icon:'🃏',time:180,mix:true,desc:'Build a 6 + 2 deck from every card you have unlocked in any arena. The AI brings a random mix.'},
+  draft:{name:'Draft',icon:'🎴',time:180,draft:true,desc:'No deck needed: before the battle you see two cards at a time, keep one and the AI gets the other. Both sides play at equal levels.'},
 };
 const CHAOS_EVENTS=[
   {name:'POWER STORM',icon:'🌩️',run(){ for(let i=0;i<4;i++) spawnOrb(rnd(2,16),i<2?rnd(18,27):rnd(5,14)); }},

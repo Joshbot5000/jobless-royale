@@ -207,7 +207,16 @@ Giant Goose, Mega Goose) walk the path to the picnic in layers: each layer knock
 Sneaky critters wear leaf costumes and need a dog that can spot them; hedgehogs ignore blunt hits, badgers ignore sharp ones.
 Four dogs (Cavalier, Golden Retriever, Space Dog and the mode-exclusive Jackpoo), each with three upgrade paths of four tiers:
 one path may go to tier 4 and one other to tier 2. 40 rounds then Freeplay; two maps, three difficulties; finishing pays Wages to the main game.
-Balance check: a headless bot that mixes all four dogs clears Medium; Hard should usually fail before round 30.
+
+## December 13 changes (owner's list)
+- Mix & Match is gone. **Draft** (`src/draft.js`, unlocks at Wall Street) replaces it: eight picks of two cards (1 Champion pair, 5 character pairs, 2 spell pairs);
+  you keep one, the AI gets the other; both sides play at your usual level. Online and AI tournaments don't draft (they play Classic).
+- Balance: Judge hit speed 1.6s, IPO Rocket radius 2.1, Raging Bull 1620 HP (nerfs); Court Usher hit speed 1.0s, Legal Eagle speed 1.6, Market Crash 254 damage (buffs).
+- Dog Park Defence: added the Corgi (bark shockwave that shoves critters back; herding; corgi pups that charge up the path) and the Great Dane
+  (leaps onto crowds and stomps; growl slows; Alpha/Pack Leader aura lets nearby dogs pop armoured critters). Dogs are now the real 3D models
+  rendered as 16-direction sprites (idle, wag, bite, run) that turn to face targets, hop when they attack and bounce in when placed; critters scurry,
+  flash when hit and burst into fur; geese flap; round banners, screen shake, upgrade sparkles. Harder: quicker critters, bigger rounds, fewer lives.
+  Balance check: a bot that buys four dogs before upgrading clears Medium with about half its lives; on Hard it falls between rounds 23 and 40.
 
 ## November 29 changes
 Sumo Champion hit speed 1.3s; Star Striker 820 HP; Energy Drink radius 4.5; Tennis Ace range 5; Linebacker hit speed 1.7s; Ice Bucket 60 damage; Slam Dunk 259 damage (all in `src/data_user.js`).

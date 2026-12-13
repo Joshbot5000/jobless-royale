@@ -19,7 +19,7 @@ const r2=v=>Math.round(v*100)/100;
 // ---------------------------------------------------------------- transport
 function netMakeCode(){ const C='BCDFGHJKLMNPRSTVZ', V='AEIOU'; let s=''; for(let i=0;i<4;i++) s+=(i%2?V:C)[Math.random()*(i%2?5:17)|0]; return s+(10+(Math.random()*90|0)); }
 function netStatus(html){ $('#netStatus').innerHTML=html; if(NET.tour&&typeof tourStatus==='function'&&!$('#tour').hidden) tourStatus(html.replace(/\n/g,'<br>')); }
-const netArena=()=>NET.tour?NET.tour.arena:arenaIdx, netMode=()=>NET.tour?NET.tour.mode:modeKey;
+const netArena=()=>NET.tour?NET.tour.arena:arenaIdx, netMode=()=>NET.tour?NET.tour.mode:modeKey==='draft'?'classic':modeKey;
 function localConn(code,role){ // BroadcastChannel pair, same API subset as a PeerJS DataConnection
   const bc=new BroadcastChannel('jroyale-'+code), h={}; let due=0;
   // tests: ?lag=ms&jit=ms&stall=p simulates a patchy wifi link (reliable + in order, like WebRTC: a stall delays everything behind it)
@@ -199,7 +199,7 @@ function netLeave(){ netSend({t:'bye'});
 // ---------------------------------------------------------------- lobby screen
 function openOnline(){
   $('#menu').hidden=true; $('#online').hidden=false; $('#netName').value=store.get('netName',''); $('#netEqual').checked=!!store.get('netEqual',false);
-  const th=THEMES[arenaIdx]; $('#netArena').textContent=`If you create the room: ${th.emoji} ${th.name} · ${MODES[modeKey].icon} ${MODES[modeKey].name}`;
+  const th=THEMES[arenaIdx]; $('#netArena').textContent=`If you create the room: ${th.emoji} ${th.name} · ${MODES[netMode()].icon} ${MODES[netMode()].name}`;
   if(!NET.role){ netResetButtons(); netStatus(''); netCheckUpdate(); }
   if(netBlocked()&&!NET_LOCAL) netStatus(`⚠️ Online play doesn't work inside this page. Open the game app instead:<br><a href="${APP_URL}" target="_blank" rel="noopener" style="color:#ffd34d">${APP_URL.replace('https://','')}</a>`);
 }

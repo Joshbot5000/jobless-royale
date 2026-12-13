@@ -211,3 +211,9 @@ if(CARDS.sumo) CARDS.sumo.hp=4000;
   S('slamdunk',{dmg:259}); B('slamdunk',{desc:'A colossal basketball is dunked onto a small area: 259 damage and a 1s stun. Launched from your King Tower.'});
   B('icebucket',{desc:'A giant bucket of ice water tips over the area. Every enemy troop and tower inside takes 60 damage and freezes solid for 2s.'});
 })();
+// owner's Dec 13 list: first two arenas
+(function(){ const B=(k,o)=>{ if(CARDS[k]) Object.assign(CARDS[k],o); }, S=(k,o)=>{ if(CARDS[k]&&CARDS[k].sp) Object.assign(CARDS[k].sp,o); };
+  B('judge',{hs:1.6}); S('ipo',{r:2.1}); B('bull',{hp:1620});
+  B('usher',{hs:1.0}); B('eagle',{speed:1.6}); S('crash',{dmg:254});
+  B('crash',{desc:'A giant red chart arrow crashes down for 254 damage and wipes 2 Broke Bucks off your opponent.'});
+})();

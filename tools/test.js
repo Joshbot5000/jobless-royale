@@ -49,7 +49,7 @@ const FILE='file://'+path.resolve(__dirname,'..','dist','jobless-royale-offline.
         if(i===3&&!G.mission.boss) out.push(`academy ${th.id}: no boss appeared`); if(G.over) shifts.push(th.id+(i+1)+(G.winner===0?'✓':'✗')); }catch(e){ out.push(`academy ${th.id} shift ${i+1}: ${e.message} ${(e.stack||'').split('\n')[1]||''}`); } }
     $('#end').hidden=true;
     // Dog Park Defence: every dog and every upgrade runs through a few rounds, bosses included
-    try{ tdInit(); for(const ups of [[4,2,0],[0,4,2],[2,0,4]]){ tdNew(0,1); TD.cash=1e6; let x=40; for(const k of TD_ORDER){ tdBuy(k,x,110); x+=70; }
+    try{ tdInit(); for(const ups of [[4,2,0],[0,4,2],[2,0,4]]){ tdNew(0,1); TD.cash=1e6; let x=40; for(const k of TD_ORDER){ tdBuy(k,x,110); x+=55; }
         TD.towers.forEach(t=>{ t.up=ups.slice(); tdStats(t); }); for(const r of [1,22,30,40]){ TD.round=r-1; tdSpawnRound(); let s=0; while(TD.running&&!TD.over&&s<6000){ tdStep(0.05); s++; } TD.lives=100; TD.over=false; }
         if(TD.cr.some(o=>!isFinite(o.x))) out.push('dog park defence: NaN critter'); }
       $('#td').hidden=true; TD=null; }catch(e){ out.push(`dog park defence: ${e.message} ${(e.stack||'').split('\n')[1]||''}`); }
