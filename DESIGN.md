@@ -206,7 +206,7 @@ An original tower-defence mode, unlocked by reaching the Dog Park. Critters (mou
 Giant Goose, Mega Goose) walk the path to the picnic in layers: each layer knocked off pays $1 and reveals the smaller critter inside.
 Sneaky critters wear leaf costumes and need a dog that can spot them; hedgehogs ignore blunt hits, badgers ignore sharp ones.
 Four dogs (Cavalier, Golden Retriever, Space Dog and the mode-exclusive Jackpoo), each with three upgrade paths of four tiers:
-one path may go to tier 4 and one other to tier 2. 40 rounds then Freeplay; two maps, three difficulties; finishing pays Wages to the main game.
+one path may go to tier 4 and one other to tier 2. 40 rounds then Freeplay; three maps, four difficulties; finishing pays Wages to the main game.
 
 ## December 13 changes (owner's list)
 - Mix & Match is gone. **Draft** (`src/draft.js`, unlocks at Wall Street) replaces it: eight picks of two cards (1 Champion pair, 5 character pairs, 2 spell pairs);
@@ -217,6 +217,20 @@ one path may go to tier 4 and one other to tier 2. 40 rounds then Freeplay; two 
   rendered as 16-direction sprites (idle, wag, bite, run) that turn to face targets, hop when they attack and bounce in when placed; critters scurry,
   flash when hit and burst into fur; geese flap; round banners, screen shake, upgrade sparkles. Harder: quicker critters, bigger rounds, fewer lives.
   Balance check: a bot that buys four dogs before upgrading clears Medium with about half its lives; on Hard it falls between rounds 23 and 40.
+
+## December 13 changes, part 2: harder Dog Park Defence
+- New map **The Allotments** (Expert): two entrances, two paths that meet at the picnic. Critters take turns between them; +250 start cash.
+- New critter **Mole**: spends 2.2s of every 3.6s underground, where nothing can hit it except dug holes (traps). It shows as a moving molehill.
+- Round modifiers in `TD_ROUNDS`: `~` sneaky (camo), `!` acorn helmet (each layer takes 2 hits), `+` regrow (grows back a layer after 3s unhit). Children inherit them.
+- Geese HONK every 7s (Mega Goose 5s), stunning dogs within 90 for 1.6s.
+- Powers: each dog type gets a power button once one of them reaches a tier-3 upgrade (keys 1–6, with a cooldown, only while a round runs):
+  Royal Feast, Stampede, Treasure Dig, Tornado, Orbital Strike, Quake.
+- Each dog counts its pops (shown in the upgrade panel).
+- Four difficulties: Easy (150 lives), Medium (80), Hard (40), Chaos (1 life). Prices and critter speed rise with each.
+  Winning gives a 🥉🥈🥇💎 medal per map, shown on the map buttons.
+- Start cash $650; round bonus $120 + round.
+- Balance check (bot that buys four to nine dogs, upgrades and uses powers): Easy clears The Dog Park without a leak.
+  Medium is about a coin flip (one win with 57 lives, one loss at round 29). Hard and The Allotments on Medium stop it around round 20.
 
 ## November 29 changes
 Sumo Champion hit speed 1.3s; Star Striker 820 HP; Energy Drink radius 4.5; Tennis Ace range 5; Linebacker hit speed 1.7s; Ice Bucket 60 damage; Slam Dunk 259 damage (all in `src/data_user.js`).
