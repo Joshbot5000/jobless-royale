@@ -218,6 +218,10 @@ one path may go to tier 4 and one other to tier 2. 40 rounds then Freeplay; thre
   flash when hit and burst into fur; geese flap; round banners, screen shake, upgrade sparkles. Harder: quicker critters, bigger rounds, fewer lives.
   Balance check: a bot that buys four dogs before upgrading clears Medium with about half its lives; on Hard it falls between rounds 23 and 40.
 
+## December 26 balance (owner's list, `src/data_user.js`)
+- Nerfs: Dachshund 730 HP; IPO Rocket radius 2; Corgi Squad hit speed 1.2s; Raging Bull charge hits for 1.5x (was 2x); Court Usher hit speed 1.1s; Crypto Bro 260 HP.
+- Buffs: the SQUIRREL! decoy has triple health (1500); Crypto Bro's TO THE MOON coins do 12x damage (was 4x); Sniper range 7.5 tiles.
+
 ## December 13 changes, part 2: harder Dog Park Defence
 - New map **The Allotments** (Expert): two entrances, two paths that meet at the picnic. Critters take turns between them; +250 start cash.
 - New critter **Mole**: spends 2.2s of every 3.6s underground, where nothing can hit it except dug holes (traps). It shows as a moving molehill.

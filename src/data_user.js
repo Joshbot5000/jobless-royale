@@ -217,3 +217,13 @@ if(CARDS.sumo) CARDS.sumo.hp=4000;
   B('usher',{hs:1.0}); B('eagle',{speed:1.6}); S('crash',{dmg:254});
   B('crash',{desc:'A giant red chart arrow crashes down for 254 damage and wipes 2 Broke Bucks off your opponent.'});
 })();
+// owner's Dec 26 list
+(function(){ const B=(k,o)=>{ if(CARDS[k]) Object.assign(CARDS[k],o); }, S=(k,o)=>{ if(CARDS[k]&&CARDS[k].sp) Object.assign(CARDS[k].sp,o); };
+  B('dachshund',{hp:730}); S('ipo',{r:2}); B('corgis',{hs:1.2}); S('bull',{mult:1.5}); B('usher',{hs:1.1}); B('crypto',{hp:260});
+  if(CARDS.squirreldecoy) CARDS.squirreldecoy.hp*=3;
+  if(CARDS.crypto&&CARDS.crypto.onHit&&CARDS.crypto.onHit.critChance) CARDS.crypto.onHit.critChance[1]=12;
+  B('sniper',{range:7.5});
+  B('bull',{desc:'Fast tower-hunter. Charges after a short run and hits for 1.5x damage.'});
+  B('crypto',{desc:'Cheap and volatile. 1 in 5 coins goes TO THE MOON for 12x damage. When defeated it rug-pulls in a 150-damage blast.'});
+  B('sniper',{desc:'One huge shot every 2.5s at air and ground from 7.5 tiles away, outranging towers. Very fragile.'});
+})();
