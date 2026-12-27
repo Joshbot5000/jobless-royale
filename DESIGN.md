@@ -218,6 +218,18 @@ one path may go to tier 4 and one other to tier 2. 40 rounds then Freeplay; thre
   flash when hit and burst into fur; geese flap; round banners, screen shake, upgrade sparkles. Harder: quicker critters, bigger rounds, fewer lives.
   Balance check: a bot that buys four dogs before upgrading clears Medium with about half its lives; on Hard it falls between rounds 23 and 40.
 
+## December 27 changes (owner's list)
+- Balance (`src/data_user.js`): Camera Op costs 2 and hits every 1.5s; Tell-All Hut 2000 HP; Security Camera 1000 HP; Sniper 320 HP;
+  Greyhound costs 2 and dashes every 6s; Raging Bull 1500 HP; Loan Shark heals 70% of the damage it deals.
+- IPO Rocket charges up: it costs 6, but if you have more Broke Bucks it spends them for a bigger rocket.
+  6 → 1000 damage, 7 → 1230, 8 or more → spends 8 for 1500 (`sp.tiers`, handled in `playCard`).
+- Raging Bull sits out Rage mode (`MODE_BANS` in `src/sim.js`). A deck with it gets a troop from the arena's starter cards instead, for that battle only.
+- New card **Police Officer** (Supreme Court, 5 Broke Bucks, epic): 750 HP, 150 damage a hit, 1 hit a second, ground troops only.
+  Every 3rd hit is a taser (double damage plus a 1s stun, `onHit.crit[3]`). When it dies its hat drops and stuns enemies within 3 tiles for 0.5s (`death.stunR`).
+- Draft reworked (`src/draft.js`). Every card in the game is in the draw, locked cards and chest legendaries included, and Draft is open from the start.
+  You make 8 picks from three cards at a time: 4 for your own deck and 4 for your opponent's. Your deck is your 4 plus the 4 they picked for you.
+  Online with a friend: pick Draft before creating a room. Both players draft at once; the host combines the picks, shows both decks and starts the battle at equal levels.
+
 ## December 26 balance (owner's list, `src/data_user.js`)
 - Nerfs: Dachshund 730 HP; IPO Rocket radius 2; Corgi Squad hit speed 1.2s; Raging Bull charge hits for 1.5x (was 2x); Court Usher hit speed 1.1s; Crypto Bro 260 HP.
 - Buffs: the SQUIRREL! decoy has triple health (1500); Crypto Bro's TO THE MOON coins do 12x damage (was 4x); Sniper range 7.5 tiles.

@@ -13,7 +13,6 @@ let arenaIdx=clamp(store.get('arena',0),0,THEMES.length-1), diffIdx=clamp(store.
 let trophies=store.get('trophies',0), best=store.get('best',{}), streak=store.get('streak',0);
 // peak: the most trophies you've ever had. Arenas (and their cards) stay open once reached, like a trophy ladder.
 let peak=Math.max(store.get('peak',0),trophies); store.set('peak',peak);
-if(modeKey==='draft'&&peak<THEMES[1].trophies) modeKey='classic';
 const arenaOpen=i=>(THEMES[i].trophies||0)<=peak;
 // highest arena you've reached; you play there by default, and can go back to any arena below it
 const topArena=()=>{ let i=0; THEMES.forEach((t,j)=>{ if(arenaOpen(j)) i=j; }); return i; };
@@ -619,11 +618,11 @@ function cardTraits(d){ const t=[], a=d.atk||{}, oh=d.onHit||{}, sp=d.sp||{};
   if(d.death) t.push('Death effect');
   return t; }
 function cardInfo(id){ const d=CARDS[id]; const kind=d.type==='spell'?'Spell':d.type==='building'?'Building':d.champ?'Champion':'Troop';
-  const lock=!unlocked(id)?`<br><span class="lockline">🔒 ${d.chest?(d.unlock<=peak?'Legendary: drops from Pay Packets':`Legendary: drops from Pay Packets once you reach ${THEMES[d.arena].name} (🏆 ${d.unlock})`):`Unlocks when you reach ${THEMES[d.arena].emoji} ${THEMES[d.arena].name} at 🏆 ${d.unlock}`}</span>`:'';
+  const lock=!unlocked(id)&&!self.DRAFT_ALL?`<br><span class="lockline">🔒 ${d.chest?(d.unlock<=peak?'Legendary: drops from Pay Packets':`Legendary: drops from Pay Packets once you reach ${THEMES[d.arena].name} (🏆 ${d.unlock})`):`Unlocks when you reach ${THEMES[d.arena].emoji} ${THEMES[d.arena].name} at 🏆 ${d.unlock}`}</span>`:'';
   (INFO_EL&&document.body.contains(INFO_EL)?INFO_EL:$('#info')).innerHTML=`<b>${d.name}</b> · ${d.cost} Broke Bucks · ${kind}<br>${d.desc}`+(d.hp?`<br><span class="dim">HP ${d.hp}${d.count>1?' ×'+d.count:''} · ${d.targets==='buildings'?'Targets buildings':d.targets==='all'?'Hits air & ground':'Hits ground'}${d.flying?' · Flying':''}${d.range>1.5?' · Range '+d.range:''}</span>`:'')+(cardTraits(d).length?`<br><span class="traits">${cardTraits(d).map(x=>`<i>${x}</i>`).join('')}</span>`:'')+lock+promoLine(id); }
 let INFO_EL=null, onPromoDone=null;
 function cardTile(id,onTap,extra=''){
-  const b=document.createElement('button'); b.type='button'; b.className='cardtile '+extra; b.id='card-'+id+(extra?'-'+extra.split(' ')[0]:''); const lk=!unlocked(id);
+  const b=document.createElement('button'); b.type='button'; b.className='cardtile '+extra; b.id='card-'+id+(extra?'-'+extra.split(' ')[0]:''); const lk=!unlocked(id)&&!self.DRAFT_ALL&&!(G&&G.modeKey==='draft');
   b.setAttribute('aria-label',CARDS[id].name+', '+CARDS[id].cost+' Broke Bucks'+(lk?', locked: '+lockText(id):''));
   b.dataset.card=id; const c=document.createElement('canvas'); drawTileFace(c,id);
   b.appendChild(c); lvBadges(b,id);
@@ -650,7 +649,7 @@ function cardBack(id){ const lv=cardLv(id), d=lv>1?scaleCard(CARDS[id],lvMul(lv)
   const el=document.createElement('div'); el.className='cardback rar-'+(d.rar||'common');
   el.innerHTML=`<div class="cbname">${d.short||d.name}</div><div class="cbrank">Lv${lv} · ${rankName(lv)}</div><div class="cbstats"><div><i>💵</i><b>${d.cost}</b><span>Bucks</span></div><div><i>⚔️</i><b>${dmg}</b><span>${dl}</span></div><div><i>${d.type==='spell'?'🎯':'❤️'}</i><b>${hp}</b><span>${hl}</span></div></div><div class="cbline">${line}</div>${tap}`;
   return el; }
-function drawTileFace(c,id){ const w=88,h=110, lk=!unlocked(id); c.width=w*2; c.height=h*2; const x=c.getContext('2d'); drawCardFace(x,id,w,h,2);
+function drawTileFace(c,id){ const w=88,h=110, lk=!unlocked(id)&&!self.DRAFT_ALL&&!(G&&G.modeKey==='draft'); c.width=w*2; c.height=h*2; const x=c.getContext('2d'); drawCardFace(x,id,w,h,2);
   if(lk){ x.save(); x.scale(2,2); x.fillStyle='rgba(12,16,34,.72)'; rrp(x,0,0,w,h,w*0.1); x.fill(); x.font=`${w*0.34}px ${FONT}`; x.textAlign='center'; x.textBaseline='middle'; x.fillText('🔒',w/2,h*0.36);
     x.font=`${w*0.17}px ${FONT}`; x.lineWidth=3; x.strokeStyle='#14161c'; const lt=CARDS[id].chest?'⭐ Packet':'🏆'+CARDS[id].unlock; x.strokeText(lt,w/2,h*0.62); x.fillStyle='#ffd34d'; x.fillText(lt,w/2,h*0.62); x.restore(); }
 }
@@ -725,8 +724,8 @@ function renderMenu(){
   INFO_EL=null; onPromoDone=null;
   const ag=$('#arenas'); ag.innerHTML=''; THEMES.forEach((_,i)=>ag.appendChild(arenaTile(i)));
   const mg=$('#modes'); mg.innerHTML='';
-  for(const k in MODES){ const m=MODES[k]; const b=document.createElement('button'); b.type='button'; b.className='mode'+(k===modeKey?' on':''); b.id='mode-'+k; b.innerHTML=`<span>${m.icon}</span>${m.name}`; b.onclick=()=>{ if(m.draft&&!arenaOpen(1)){ $('#info').innerHTML=`<b>🎴 Draft</b><br>🔒 Reach ${THEMES[1].emoji} ${THEMES[1].name} (🏆 ${THEMES[1].trophies}) to unlock Draft battles.`; return; } modeKey=k; store.set('mode',k); swapPick=null; renderMenu(); };
-    if(m.draft&&!arenaOpen(1)) b.classList.add('alocked'); mg.appendChild(b); }
+  for(const k in MODES){ const m=MODES[k]; const b=document.createElement('button'); b.type='button'; b.className='mode'+(k===modeKey?' on':''); b.id='mode-'+k; b.innerHTML=`<span>${m.icon}</span>${m.name}`; b.onclick=()=>{ modeKey=k; store.set('mode',k); swapPick=null; renderMenu(); };
+    mg.appendChild(b); }
   $('#modeDesc').textContent=MODES[modeKey].desc;
   const th=THEMES[arenaIdx], mix=modeKey==='mix', deck=curDeck();
   const chars=deck.filter(k=>!isSpell(k)), spells=deck.filter(isSpell), ok=deckValid(deck);

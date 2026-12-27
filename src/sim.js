@@ -17,7 +17,7 @@ const MODES={
   rush:{name:'Rush Hour',icon:'⚡',time:150,elixir:3,desc:'Triple Broke Bucks from the first second. Pure chaos, constant pushes.'},
   sudden:{name:'Sudden Death',icon:'💀',time:120,elixir:2,sudden:true,desc:'Double elixir. The first tower to fall ends the match.'},
   rage:{name:'Rage',icon:'💢',time:180,elixir:2,speedMul:2,desc:'Everything moves twice as fast and your Broke Bucks pay out at double speed. Total carnage.'},
-  draft:{name:'Draft',icon:'🎴',time:180,draft:true,desc:'No deck needed: before the battle you see two cards at a time, keep one and the AI gets the other. Both sides play at equal levels.'},
+  draft:{name:'Draft',icon:'🎴',time:180,draft:true,desc:'No deck needed. Every card in the game is in the draw, locked or not. You pick 4 cards for your own deck and 4 for your opponent\'s, and they do the same, so half of each deck is chosen by the other side. Equal levels. Works online with a friend too.'},
 };
 const CHAOS_EVENTS=[
   {name:'POWER STORM',icon:'🌩️',run(){ for(let i=0;i<4;i++) spawnOrb(rnd(2,16),i<2?rnd(18,27):rnd(5,14)); }},
@@ -49,13 +49,20 @@ function mkTower(team,kind,x,y){
   return {isTower:true,building:true,team,kind,x,y,hp:k?2600:1500,maxHp:k?2600:1500,dmg:k?100:85,hs:k?1.0:0.8,range:k?7:7.5,radius:k?1.5:1.1,
     cd:0.5,active:!k,target:null,dead:false,frozen:0,hackT:0,atk:0,mass:1e6,yaw:team?0:PI};
 }
+// cards a mode bans are swapped for a stand-in from the arena's starter deck (the same pick on both phones)
+const MODE_BANS={rage:['bull']};
+function modeDeck(modeKey,th,deck){ const ban=MODE_BANS[modeKey]; if(!ban) return deck;
+  return deck.map(k=>{ if(!ban.includes(k)) return k;
+    const subs=th.cards.concat(th.pool).filter(q=>CARDS[q]&&!CARDS[q].hidden&&!ban.includes(q)&&!deck.includes(q)&&CARDS[q].type!=='spell'&&CARDS[q].type!=='building'&&!CARDS[q].champ)
+      .sort((a,b)=>Math.abs(CARDS[a].cost-CARDS[k].cost)-Math.abs(CARDS[b].cost-CARDS[k].cost)||(a<b?-1:1));
+    return subs[0]||k; }); }
 function newGame(themeIdx,diffIdx,modeKey='classic',deck0=null,deck1=null){
   pruneModels();
   const th=THEMES[themeIdx];
   dynRoot.children.slice().forEach(o=>dynRoot.remove(o)); clearFx3();
   buildArena(th);
   const mode=MODES[modeKey]||MODES.classic;
-  const decks=[shuffle((deck0||th.cards).slice()),shuffle((deck1||th.cards).slice())];
+  const decks=[shuffle(modeDeck(modeKey,th,(deck0||th.cards).slice())),shuffle(modeDeck(modeKey,th,(deck1||th.cards).slice()))];
   G={nums:[],debris:[],slowT:0,freezeT:0,fovKick:0,th,mode,modeKey,chaosT:12,t:0,time:mode.time,overtime:false,over:false,overT:0,winner:-1,units:[],towers:[],projs:[],dying:[],spells:[],clouds:[],pulls:[],rolls:[],barrage:[],revives:[],executions:[],orbs:[],
     callouts:[],beams:[],bolts:[],emotes:[],feed:[],booms:[],tapCd:[0,0],detected:new Set(),graveyard:[[],[]],orbTimer:18,elixir:[5,5],hands:[decks[0].slice(0,4),decks[1].slice(0,4)],queues:[decks[0].slice(4),decks[1].slice(4)],
     crowns:[0,0],diff:DIFF[diffIdx],aiTimer:2.5,ai0Timer:2,shake:0,banner:null,sel:-1,drag:null,paused:false,dbl:false,msg:null,
@@ -209,6 +216,8 @@ function killUnit(u,killer){
     if(d.rage){ G.clouds.push({team:owner,x:u.x,y:u.y,r:d.rage[0],dps:0,t:d.rage[1],max:d.rage[1],slow:0,towerPct:0,rage:true,col:'#ff3d3d',tick:0}); fxRing(u.x,u.y,0.3,d.rage[0],0.6,'#ff3d3d'); callout({x:u.x,y:u.y,h:1.6},d.rageCallout||'RAGE! 💢','#ff6b6b',true); }
     if(d.steal){ const foe=1-owner, took=Math.min(d.steal,G.elixir[foe]); G.elixir[foe]-=took; G.elixir[owner]=Math.min(10,G.elixir[owner]+took);
       callout({x:u.x,y:u.y,h:2},took>0?`STOLE ${Math.round(took*10)/10} 💵`:'NOTHING TO STEAL','#85bb65',true); fxBurst(u.x,1,u.y,16,'#85bb65',4,0.2,0.6,6,true); }
+    if(d.stunR){ for(const e of enemiesIn(owner,u.x,u.y,d.stunR[0],{towers:false})) e.stun=Math.max(e.stun,d.stunR[1]);
+      fxRing(u.x,u.y,0.3,d.stunR[0],0.5,'#9ff0ff'); fxBurst(u.x,0.8,u.y,16,'#1b2440',3,0.2,0.5,6,true); sfx('zap'); }
     if(d.callout) callout({x:u.x,y:u.y,h:1.8},d.callout,'#ff6b6b',true);
     if(d.elixir){ G.elixir[owner]=Math.min(10,G.elixir[owner]+d.elixir); callout({x:u.x,y:u.y,h:1.8},`+${d.elixir} 💵`,'#85bb65',true); for(let i=0;i<14;i++) PSA.spawn(u.x+rnd(-0.4,0.4),1,u.y+rnd(-0.4,0.4),rnd(-2,2),rnd(2,5),rnd(-2,2),0.8,0.3,'#85bb65',1,6); sfx('power'); }
     if(d.random){ const th=THEMES.find(t=>t.id===c.theme)||G.th; const opts=th.pool.filter(k=>{ const q=CARDS[k]; return q.type==='troop'&&!q.champ&&k!==u.card&&q.cost<=5; });
@@ -316,9 +325,10 @@ function playCard(team,idx,x,y){
   const id=G.hands[team][idx]; if(!id) return false; const c=CARDS[id];
   if(G.elixir[team]<c.cost) return false;
   if(c.champ&&champOf(team)) return 'champ';
-  G.elixir[team]-=c.cost;
+  let tier=null; if(c.sp&&c.sp.tiers) for(const tr of c.sp.tiers) if(G.elixir[team]>=tr[0]) tier=tr;
+  G.elixir[team]-=tier?tier[0]:c.cost;
   [x,y]=clampDeploy(team,id,x,y);
-  if(c.type==='spell') castSpell(id,team,x,y);
+  if(c.type==='spell') castSpell(id,team,x,y,tier?tier[1]/c.sp.dmg:1,tier);
   else {
     const n=c.count||1;
     for(let i=0;i<n;i++){ const a=i/n*TAU+0.4, r=n>1?(n>4?0.75:0.55):0; const u=spawnUnit(id,team,x+Math.cos(a)*r,y+Math.sin(a)*r,1+i*0.05); if(i===0) u.lead=true; if(c.deployAnywhere) u.parachute=true; }
@@ -339,8 +349,10 @@ function kingLaunch(team,x,y,quiet){
   const d=Math.hypot(x-kt.x,y-kt.y); if(!quiet){ fxPuff(kt.x,4.2,kt.y,6,'#ffffff',0.35,0.4); sfx('arrow'); }
   return {x:kt.x,y:kt.y,h:4.4,d,flight:0.5+d*0.05};
 }
-function castSpell(id,team,x,y){
-  const c=cardFor(team,id), s=c.sp, tc=TEAMC[team];
+function castSpell(id,team,x,y,dmgMul=1,tier=null){
+  const c=cardFor(team,id), tc=TEAMC[team]; let s=c.sp;
+  if(dmgMul!==1) s={...s,dmg:s.dmg*dmgMul};
+  if(tier) callout({x,y,h:3.4},`💵${tier[0]} · ${tier[1]} DAMAGE`,team===0?'#ffe27a':'#ffc2c0',true);
   callout({x,y,h:2.5},c.name.toUpperCase()+(c.name.endsWith('!')?'':'!'),team===0?'#bfe0ff':'#ffc2c0',true);
   switch(s.k){
     case 'damage': case 'drain': case 'stun': case 'freeze':
@@ -739,7 +751,8 @@ function attack(u,t){
       for(const e of lineEnemies(u,u.x,u.y,ex,ey,0.45)) hitOne(u,e,dmgOut(u,e)*mult); }
     else if(a.splash){ for(const e of enemiesIn(u.team,t.x,t.y,a.splash,{air:u.targets==='all'})){ damage(e,dmgOut(u,e)*mult,u,{splash:true}); applyOnHit(u,e); if(a.push) knock(e,u.x,u.y,a.push); } fxRing(t.x,t.y,0.2,a.splash,0.3,'#ffffff'); G.shake=Math.max(G.shake,0.1); }
     else hitOne(u,t,dmgOut(u,t)*mult);
-    const crit=u.c.onHit&&u.c.onHit.crit; if(crit){ u.critN=(u.critN||0)+1; if(u.critN%crit[0]===0){ damage(t,dmgOut(u,t)*(crit[1]-1),u); callout(t,crit[2],'#ffe14d'); } }
+    const crit=u.c.onHit&&u.c.onHit.crit; if(crit){ u.critN=(u.critN||0)+1; if(u.critN%crit[0]===0){ damage(t,dmgOut(u,t)*(crit[1]-1),u); callout(t,crit[2],'#ffe14d');
+      if(crit[3]&&!t.isTower&&!t.dead){ t.stun=Math.max(t.stun,crit[3]); G.bolts.push({x1:u.x,h1:1,y1:u.y,x2:t.x,h2:0.8,y2:t.y,life:0.25,max:0.25,col:'#9ff0ff'}); sfx('zap'); } } }
     const hx=t.x-(t.x-u.x)*0.35, hy=t.y-(t.y-u.y)*0.35;
     fxBurst(hx,t.isTower?1.5:0.7,hy,u.mass>=8?12:6,u.fire>0?'#ff7a1a':'#ffffff',u.mass>=8?4:2.8,0.15,0.28,4,true);
     if(u.mass>=8&&!t.flying){ fxRing(hx,hy,0.15,1.0,0.25,'#ffffff'); fxPuff(hx,0.15,hy,4,'#d8cdb0',0.35,0.35); G.shake=Math.max(G.shake,0.08); }

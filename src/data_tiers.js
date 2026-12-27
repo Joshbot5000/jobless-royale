@@ -7,7 +7,7 @@
 // =====================================================================
 const TIERS=[
  // id, trophy gate, own cards (owner's list first, then extras that fit), starter deck (6 characters + 2 spells), legendary chest card
- ['law',      0,   ['judge','usher','prosecutor','barrister','eagle','notary','summons','orderincourt','tellallhut'],
+ ['law',      0,   ['judge','usher','prosecutor','barrister','eagle','notary','summons','orderincourt','tellallhut','police'],
    ['judge','usher','prosecutor','barrister','eagle','notary','summons','orderincourt'],'kingscounsel'],
  ['finance',  200, ['hedge','crypto','loanshark','bull','ipo','crash','producer'],
    ['hedge','crypto','loanshark','bull','producer','eagle','ipo','crash'],'blimp'],

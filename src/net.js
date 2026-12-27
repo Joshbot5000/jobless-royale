@@ -19,7 +19,7 @@ const r2=v=>Math.round(v*100)/100;
 // ---------------------------------------------------------------- transport
 function netMakeCode(){ const C='BCDFGHJKLMNPRSTVZ', V='AEIOU'; let s=''; for(let i=0;i<4;i++) s+=(i%2?V:C)[Math.random()*(i%2?5:17)|0]; return s+(10+(Math.random()*90|0)); }
 function netStatus(html){ $('#netStatus').innerHTML=html; if(NET.tour&&typeof tourStatus==='function'&&!$('#tour').hidden) tourStatus(html.replace(/\n/g,'<br>')); }
-const netArena=()=>NET.tour?NET.tour.arena:arenaIdx, netMode=()=>NET.tour?NET.tour.mode:modeKey==='draft'?'classic':modeKey;
+const netArena=()=>NET.tour?NET.tour.arena:arenaIdx, netMode=()=>NET.tour?NET.tour.mode:modeKey;
 function localConn(code,role){ // BroadcastChannel pair, same API subset as a PeerJS DataConnection
   const bc=new BroadcastChannel('jroyale-'+code), h={}; let due=0;
   // tests: ?lag=ms&jit=ms&stall=p simulates a patchy wifi link (reliable + in order, like WebRTC: a stall delays everything behind it)
@@ -130,16 +130,26 @@ const netRelayUp=()=>NET.mq?NET.mq.clients.filter(c=>c.up).length:0;
 function netHost(fixed){ // fixed: re-open the same room code (after an automatic update)
   netReset(); NET.role='host'; NET.code=fixed||netMakeCode(); store.set('netName',myName());
   $('#netCreate').disabled=true; $('#netJoin').disabled=true;
-  if(NET_LOCAL){ const bc=new BroadcastChannel('jroyale-'+NET.code+'-lobby'); bc.onmessage=()=>{ if(NET.conn) return; netSetupConn(localConn(NET.code,'host')); }; NET.lobbyBC=bc; netShowCode(); if(!NET.tour) netShowDeck(THEMES[arenaIdx],modeKey==='mix'); return; }
+  if(NET_LOCAL){ const bc=new BroadcastChannel('jroyale-'+NET.code+'-lobby'); bc.onmessage=()=>{ if(NET.conn) return; netSetupConn(localConn(NET.code,'host')); }; NET.lobbyBC=bc; netShowCode(); if(!NET.tour) netHostDeck(); return; }
   const n=window.Trystero?netJoinRooms(NET.code,netHostConn):0; netRelayStart(NET.code,'h',netHostConn);
   if(!n&&!NET.mq.clients.length){ netStatus('⚠️ Online play could not load. Check your internet and reopen the app.'); netResetButtons(); return; }
-  netShowCode(); netWatch(); if(!NET.tour) netShowDeck(THEMES[arenaIdx],modeKey==='mix');
+  netShowCode(); netWatch(); if(!NET.tour) netHostDeck();
 }
 // the deck you'll take into this room's arena (picked from your own unlocked cards), shown under the room status
 function netShowDeck(th,mix){ const el=$('#netDeck'); el.hidden=false;
   NET.editor=deckEditor(el,th,mix,(deck,ok)=>{
     if(NET.role==='guest'){ const b=$('#netReady'); if(NET.iReady){ NET.iReady=false; netSend({t:'unready'}); } b.hidden=false; b.disabled=!ok; b.textContent=ok?'✅ READY':'FINISH YOUR DECK'; }
     if(NET.role==='host'){ $('#netStart').disabled=!ok; $('#netStart').textContent=ok?'START BATTLE':'FINISH YOUR DECK'; } }); }
+function netHostDeck(){ if(netMode()==='draft'){ const el=$('#netDeck'); el.hidden=false; el.innerHTML='<p class="dim" style="text-align:center;font-family:system-ui;font-size:13px">🎴 <b>Draft battle.</b> No deck needed: when your friend joins you both draft at once.<br>You each pick 4 cards for yourselves and 4 for each other, from every card in the game.</p>'; $('#netStart').hidden=true; return; } netShowDeck(THEMES[arenaIdx],modeKey==='mix'); }
+// ---- online Draft: both players draft at the same time; the host combines the picks and starts the battle
+function netDraftOpen(){ NET.dMine=null; NET.dFriend=null; NET.eq=true;
+  openDraft({online:true,foe:NET.friend||'Friend',done:(own,give)=>{
+    if(NET.role==='host'){ NET.dMine={own,give}; netDraftMaybeStart(); } else netSend({t:'draft',own,give}); }}); }
+function netDraftMaybeStart(){ if(NET.role!=='host'||!NET.dMine||!NET.dFriend||(G&&G.online)) return;
+  const me=draftDeck(NET.dMine.own,NET.dFriend.give), foe=draftDeck(NET.dFriend.own,NET.dMine.give);
+  NET.myDeck=me; NET.friendDeck=foe; NET.friendLv=null; NET.ready=true; NET.mode='draft'; NET.arena=netArena();
+  netSend({t:'drafted',me:foe,foe:me}); draftReveal(me,foe,NET.friend,'Equal levels. Good luck!');
+  setTimeout(()=>{ if(NET.role==='host'&&NET.conn&&!(G&&G.online)) netBegin(); },3200); }
 function netHideDeck(){ $('#netDeck').hidden=true; $('#netDeck').innerHTML=''; $('#netReady').hidden=true; NET.editor=null; NET.iReady=false; }
 $('#netReady').onclick=()=>{ if(NET.role!=='guest'||!NET.editor||!NET.editor.valid) return; const deck=NET.editor.deck;
   NET.iReady=true; netSend({t:'deck',deck,lv:deckLevels(deck)}); const b=$('#netReady'); b.hidden=true;
@@ -185,7 +195,7 @@ function netResetButtons(){ $('#netCreate').disabled=false; $('#netJoin').disabl
 function netReset(){ netHideDeck(); clearInterval(NET.watchT); clearInterval(NET.relayT); try{ if(NET.conn) NET.conn.close(); }catch(e){} netLeaveRooms(); netRelayStop(); try{ if(NET.lobbyBC) NET.lobbyBC.close(); }catch(e){}
   Object.assign(NET,{pending:null,shown:false,role:null,peer:null,conn:null,code:null,rec:false,ev:[],ready:false,friendDeck:null,guestWantsRematch:false,last:null,towerMap:null,lobbyBC:null}); NET.objs.clear(); NET.units.clear(); NET.projs.clear(); NET.orbs.clear(); NET.clouds=[]; }
 function netLost(why){
-  if(!NET.role) return; const inMatch=!!(G&&G.online); netReset();
+  if(!NET.role) return; if(typeof DRAFT!=='undefined'&&DRAFT&&DRAFT.online){ draftClose(); $('#online').hidden=false; } const inMatch=!!(G&&G.online); netReset();
   const tour=NET.tour; if(tour) NET.tour=tour;   // netReset keeps the tournament context
   if(inMatch){ const wasOver=G.over; if(!G.over){ G.over=true; G.winner=-1; showBanner('DISCONNECTED',why,2.5,'#ff8080'); }
     if(tour&&!wasOver) tourLeft();
@@ -239,9 +249,10 @@ function netOnMessage(m){
   if(NET.role==='host'){
     if(m.t==='hello'){ NET.friend=(m.name||'Friend').slice(0,14);
       if(m.build!==BUILD){ netSend({t:'oldver',build:BUILD}); netStatus(`${NET.friend} has a different version of the game. Updating…\nKeep this screen open: they'll rejoin automatically.`); netCheckUpdate({host:NET.code}); return; }
-      NET.eq=NET.tour?NET.tour.eq:!!$('#netEqual').checked; netSend({t:'lobby',arena:THEMES[netArena()].id,mode:netMode(),name:myName(),eq:NET.eq?1:0}); netStatus(`${NET.friend} joined! They're picking their deck…\n<span class="dim">Check yours below while you wait.</span>`); $('#netShare').hidden=true; }
+      NET.eq=NET.tour?NET.tour.eq:!!$('#netEqual').checked; if(netMode()==='draft') NET.eq=true; netSend({t:'lobby',arena:THEMES[netArena()].id,mode:netMode(),name:myName(),eq:NET.eq?1:0}); $('#netShare').hidden=true; if(netMode()==='draft'){ netStatus(`${NET.friend} joined! Drafting…`); netDraftOpen(); return; } netStatus(`${NET.friend} joined! They're picking their deck…\n<span class="dim">Check yours below while you wait.</span>`); }
     else if(m.t==='deck'){ NET.friendDeck=(m.deck||[]).filter(k=>CARDS[k]); NET.friendLv=m.lv||null; NET.ready=true; const ta=THEMES[netArena()]; netStatus(`✅ ${NET.friend} is ready.\n${ta.emoji} ${ta.name} · ${MODES[netMode()].name}${NET.eq?' · ⚖️ Equal levels':''}`); $('#netStart').hidden=!!NET.tour; $('#netShare').hidden=true;
       if(NET.tour) setTimeout(()=>{ if(NET.ready&&!(G&&G.online)) netStartMatch(); },1200); }
+    else if(m.t==='draft'){ NET.dFriend={own:(m.own||[]).filter(k=>CARDS[k]),give:(m.give||[]).filter(k=>CARDS[k])}; netDraftMaybeStart(); }
     else if(m.t==='unready'){ NET.ready=false; $('#netStart').hidden=true; netStatus(`${NET.friend} is changing their deck…`); }
     else if(m.t==='play'&&G&&G.online&&!G.over){ if(G.hands[1][m.i]!==m.id) return; const r=playCard(1,m.i,MX(m.x),MY(m.y)); if(r==='champ') netSend({t:'msg',s:'Your Champion is already in battle!'}); else if(!r) netSend({t:'msg',s:'Not enough elixir!'}); }
     else if(m.t==='tap'&&G&&G.online&&!G.over){ const r=useTap(1); const msg={elixir:'Not enough elixir!',cd:'Ability recharging…',notarget:'No target in range!',stunned:'Your Champion is stunned!'}[r]; if(msg) netSend({t:'msg',s:msg}); }
@@ -253,6 +264,7 @@ function netOnMessage(m){
       if(!th){ netStatus('⚠️ Your friend has a newer version of the game. Fully close and reopen the app, then try again.'); return; }
       NET.eq=!!m.eq; NET.iReady=false;
       if(NET.tour){ const deck=loadDeck(th); NET.iReady=true; netSend({t:'deck',deck,lv:deckLevels(deck)}); netStatus(`✅ Connected to ${NET.friend}. Starting…`); return; }
+      if(m.mode==='draft'){ netStatus(`✅ Joined ${NET.friend}’s room: 🎴 Draft battle. Drafting…`); netDraftOpen(); return; }
       netShowDeck(th,m.mode==='mix');
       netStatus(`✅ Joined ${NET.friend}’s room: ${th.emoji} ${th.name} · ${MODES[m.mode].name}${NET.eq?' · ⚖️ Equal levels':''}\nPick your deck below, then tap READY.`); }
     else if(m.t==='oldver') { const code=NET.code; netStatus('Your friend has a different version. Updating…'); NET.role=null;
@@ -260,6 +272,7 @@ function netOnMessage(m){
         if(up==='stuck') netStatus('⚠️ Your game needs updating. Close the app fully (swipe it away), open it again, then tap JOIN.');
         else { netStatus('Your friend is updating their game. Reconnecting…'); setTimeout(()=>{ if(!NET.role&&!$('#online').hidden) netJoin(); },5000); } }); }
     else if(m.t==='full') { netStatus('⚠️ That room already has two players.'); netResetButtons(); }
+    else if(m.t==='drafted') draftReveal((m.me||[]).filter(k=>CARDS[k]),(m.foe||[]).filter(k=>CARDS[k]),NET.friend,'Equal levels. Good luck!');
     else if(m.t==='start') netGuestStart(m);
     else if(m.t==='s'&&G&&G.puppet) netQueueSnap(m);
     else if(m.t==='msg'&&G){ G.msg={s:m.s,t:1.2}; sfx('bad'); }
@@ -281,7 +294,8 @@ function netBegin(){
   ensureZone(); hideGhost(); emoteOpen=false; fitCamera(W,H,TOPH,PANH);
   G.hands[0].concat(G.queues[0]).forEach(requestPortrait);
   last=performance.now(); Music.stop(); Music.kick();
-  netSend({t:'start',arena:THEMES[NET.arena].id,mode:NET.mode,name:myName()}); NET.ev=[]; NET.sendT=0; NET.rec=true;
+  if(typeof draftClose==='function') draftClose();
+  netSend({t:'start',arena:THEMES[NET.arena].id,mode:NET.mode,name:myName(),deck:NET.mode==='draft'?NET.friendDeck:undefined,foeDeck:NET.mode==='draft'?NET.myDeck:undefined}); NET.ev=[]; NET.sendT=0; NET.rec=true;
 }
 function netRematch(){
   if(NET.role==='host'){ if(!NET.conn){ netLeave(); return; } netBegin(); }
@@ -330,8 +344,9 @@ function netGuestStart(m){
   const ai=THEMES.findIndex(t=>t.id===m.arena); if(ai<0) return;
   NET.friend=(m.name||NET.friend).slice(0,14);
   $('#online').hidden=true; $('#menu').hidden=true; $('#end').hidden=true; $('#pause').hidden=true; menuPreview=null; infoCard=null;
-  const deck=m.mode==='mix'?mixDeck:loadDeck(THEMES[ai]);
-  readyDeck(deck); newGame(ai,1,m.mode,deck,deck); G.online=true; G.puppet=true; G.foe=NET.friend; G.aiTimer=1e9; G.banner=null; G.myDeck=deck.slice(); if(NET.tour) G.tour=NET.tour;
+  if(typeof draftClose==='function') draftClose();
+  const deck=m.deck&&m.deck.length?m.deck.filter(k=>CARDS[k]):m.mode==='mix'?mixDeck:loadDeck(THEMES[ai]);
+  readyDeck(deck); newGame(ai,1,m.mode,deck,m.foeDeck&&m.foeDeck.length?m.foeDeck.filter(k=>CARDS[k]):deck); G.online=true; G.puppet=true; G.foe=NET.friend; G.aiTimer=1e9; G.banner=null; G.myDeck=deck.slice(); if(NET.tour) G.tour=NET.tour;
   NET.units.clear(); NET.projs.clear(); NET.objs.forEach(o=>dynRoot.remove(o.obj)); NET.objs.clear(); NET.orbs.clear(); NET.clouds=[]; NET.last=null;
   NET.sbuf=[]; NET.pc=null; NET.lastW=null; NET.jit=0.02; NET.arrPrev=null;
   // host tower i  ->  local tower with the mirrored position

@@ -227,3 +227,20 @@ if(CARDS.sumo) CARDS.sumo.hp=4000;
   B('crypto',{desc:'Cheap and volatile. 1 in 5 coins goes TO THE MOON for 12x damage. When defeated it rug-pulls in a 150-damage blast.'});
   B('sniper',{desc:'One huge shot every 2.5s at air and ground from 7.5 tiles away, outranging towers. Very fragile.'});
 })();
+// owner's Dec 27 list
+CARDS.police={name:'Police Officer',short:'Police',cost:5,rar:'epic',role:'mini',hp:750,dmg:150,hs:1.0,range:0.7,speed:1.0,radius:0.42,mass:4,
+  atk:{k:'melee'},onHit:{crit:[3,2,'TASER! ⚡',1]},death:{stunR:[3,0.5],callout:'👮 HAT DROP!'},anim:'slam',
+  model:HU({skin:'#c68b5e',hat:['police','#1b2440'],outfit:['uniform','#1b2440','T'],prop:'baton'}),
+  desc:'Keeps the peace with a baton (150 damage a second, ground troops only). Every third hit is a taser zap for double damage that stuns the target. When it goes down, its police hat drops and stuns every enemy within 3 tiles for 0.5s.'};
+(function(){ const B=(k,o)=>{ if(CARDS[k]) Object.assign(CARDS[k],o); }, S=(k,o)=>{ if(CARDS[k]&&CARDS[k].sp) Object.assign(CARDS[k].sp,o); };
+  B('cameraop',{cost:2,hs:1.5});
+  B('tellallhut',{hp:2000}); B('seccam',{hp:1000}); B('sniper',{hp:320});
+  B('greyhound',{cost:2}); S('greyhound',{cd:6});
+  B('greyhound',{desc:'The fastest dog alive. Every 6s dashes straight through a line of enemies for double damage.'});
+  B('ipo',{cost:6}); S('ipo',{dmg:1000,tiers:[[6,1000],[7,1230],[8,1500]]});
+  B('ipo',{desc:'The longer you wait, the bigger the rocket. Played at 6 Broke Bucks it hits for 1000; if you have 7 it spends 7 for 1230; with 8 or more it spends 8 for a 1500-damage crash.'});
+  B('bull',{hp:1500});
+  if(CARDS.loanshark&&CARDS.loanshark.onHit) CARDS.loanshark.onHit.lifesteal=0.7;
+  B('loanshark',{desc:'A flying shark in a suit. Bites air and ground and heals 70% of the damage it deals.'});
+  B('bull',{desc:'Fast tower-hunter. Charges after a short run and hits for 1.5x damage. Sits out Rage mode.'});
+})();
