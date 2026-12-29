@@ -286,7 +286,7 @@ function fitCamera(W,H,top,bot){
   VIEW={W,H,top,bot};
   renderer.setSize(W,H,false);
   camera.aspect=W/H; camera.clearViewOffset(); camera.updateProjectionMatrix();
-  const pitch=54*PI/180;
+  const pitch=(typeof G!=='undefined'&&G&&G.local2?74:54)*PI/180;   // two players on one phone: look straight down so both sides read fairly
   const pts=[[-0.7,0,-0.7],[18.7,0,-0.7],[-0.7,0,32.7],[18.7,0,32.7],[9,6.5,2.5],[3.5,4.5,6],[14.5,4.5,6]];
   const availW=W-8, availH=H-top-bot-4;
   let d=48, zc=16;

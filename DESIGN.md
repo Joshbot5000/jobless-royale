@@ -218,6 +218,24 @@ one path may go to tier 4 and one other to tier 2. 40 rounds then Freeplay; thre
   flash when hit and burst into fur; geese flap; round banners, screen shake, upgrade sparkles. Harder: quicker critters, bigger rounds, fewer lives.
   Balance check: a bot that buys four dogs before upgrading clears Medium with about half its lives; on Hard it falls between rounds 23 and 40.
 
+## Same phone: 2 players on one device (`src/duo.js`)
+- The menu button **📱 SAME PHONE** opens a setup screen.
+  - Blue plays their current deck for the selected arena.
+  - Red's deck can be Random (from that arena's cards), Same as Blue, or the arena's Starter deck.
+  - Both sides play at Blue's average card level.
+  - The selected game mode is used; Draft plays as Classic here. No AI, no trophies, no pay packet. Rematch keeps the same decks.
+- Layout:
+  - Blue's hand panel is at the bottom as usual.
+  - Red's panel is the same panel drawn rotated 180° at the top, in place of the top bar (`TOPH=PANH` when `G.local2`).
+  - The pause button and clock sit at the left end of the river.
+  - The camera looks more steeply down (74° instead of 54°) so both halves read fairly.
+- Input (`ui.js`):
+  - Each finger is tracked by `pointerId`. Blue's card pick and drag live on `G.sel`/`G.drag`, Red's on `G.p1`.
+  - Red's touches are mirrored (`flipP`) before hit-testing the panel, the tap button and the hold-to-read card info.
+  - A touch on the arena belongs to whoever has a card picked; if both or neither do, it goes by which half of the screen it is on.
+  - Each player has their own ghost preview and red no-deploy zone (`GZ[team]`).
+- Banners and the kill feed say Blue/Red instead of You/Enemy.
+
 ## December 27 changes (owner's list)
 - Balance (`src/data_user.js`): Camera Op costs 2 and hits every 1.5s; Tell-All Hut 2000 HP; Security Camera 1000 HP; Sniper 320 HP;
   Greyhound costs 2 and dashes every 6s; Raging Bull 1500 HP; Loan Shark heals 70% of the damage it deals.

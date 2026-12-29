@@ -65,7 +65,7 @@ function newGame(themeIdx,diffIdx,modeKey='classic',deck0=null,deck1=null){
   const decks=[shuffle(modeDeck(modeKey,th,(deck0||th.cards).slice())),shuffle(modeDeck(modeKey,th,(deck1||th.cards).slice()))];
   G={nums:[],debris:[],slowT:0,freezeT:0,fovKick:0,th,mode,modeKey,chaosT:12,t:0,time:mode.time,overtime:false,over:false,overT:0,winner:-1,units:[],towers:[],projs:[],dying:[],spells:[],clouds:[],pulls:[],rolls:[],barrage:[],revives:[],executions:[],orbs:[],
     callouts:[],beams:[],bolts:[],emotes:[],feed:[],booms:[],tapCd:[0,0],detected:new Set(),graveyard:[[],[]],orbTimer:18,elixir:[5,5],hands:[decks[0].slice(0,4),decks[1].slice(0,4)],queues:[decks[0].slice(4),decks[1].slice(4)],
-    crowns:[0,0],diff:DIFF[diffIdx],aiTimer:2.5,ai0Timer:2,shake:0,banner:null,sel:-1,drag:null,paused:false,dbl:false,msg:null,
+    crowns:[0,0],diff:DIFF[diffIdx],aiTimer:2.5,ai0Timer:2,shake:0,banner:null,sel:-1,drag:null,p1:{sel:-1,drag:null,info:null},paused:false,dbl:false,msg:null,
     foe:th.foes[Math.random()*th.foes.length|0],aiEmoteCd:6,stats:{kills:0}};
   G.towers.push(mkTower(1,'princess',3.5,6.5),mkTower(1,'princess',14.5,6.5),mkTower(1,'king',9,3));
   G.towers.push(mkTower(0,'princess',3.5,25.5),mkTower(0,'princess',14.5,25.5),mkTower(0,'king',9,29));
@@ -245,10 +245,10 @@ function destroyTower(t){
   G.shake=0.7; sfx('boom'); setTimeout(()=>sfx('crown'),250); buzz(80);
   fxBurst(t.x,2,t.y,50,'#9aa3ad',6,0.35,1.2,14); fxBurst(t.x,2,t.y,20,TEAMC[t.team].main,5,0.3,1.0,12); fxPuff(t.x,1,t.y,16,'#d8d0c0',1.0,1.2);
   fxRing(t.x,t.y,0.5,4,0.6,'#ffe9a0');
-  if(t.kind==='king'){ G.crowns[foe]=3; showBanner(foe===0?'KING DOWN!':'YOUR KING FELL','',2); endGame(foe); }
+  if(t.kind==='king'){ G.crowns[foe]=3; showBanner(G.local2?(foe===0?'🔵 BLUE WINS!':'🔴 RED WINS!'):foe===0?'KING DOWN!':'YOUR KING FELL','',2,G.local2?(foe===0?'#8cc2ff':'#ff8a85'):'#fff'); endGame(foe); }
   else {
     G.crowns[foe]++; const king=G.towers.find(k=>k.team===t.team&&k.kind==='king'); king.active=true;
-    showBanner(foe===0?'+1 CROWN!':'TOWER LOST!','',1.4); feedLog(foe===0?'👑 You destroyed a tower!':'💥 You lost a tower',foe);
+    showBanner(G.local2?(foe===0?'👑 +1 BLUE':'👑 +1 RED'):foe===0?'+1 CROWN!':'TOWER LOST!','',1.4,G.local2?(foe===0?'#8cc2ff':'#ff8a85'):'#fff'); feedLog(G.local2?(foe===0?'👑 Blue took a tower!':'👑 Red took a tower!'):foe===0?'👑 You destroyed a tower!':'💥 You lost a tower',foe);
     aiEmote(foe===1?'gloat':'sad');
     if(G.overtime||G.mode.sudden) endGame(foe);
   }
@@ -333,7 +333,7 @@ function playCard(team,idx,x,y){
     const n=c.count||1;
     for(let i=0;i<n;i++){ const a=i/n*TAU+0.4, r=n>1?(n>4?0.75:0.55):0; const u=spawnUnit(id,team,x+Math.cos(a)*r,y+Math.sin(a)*r,1+i*0.05); if(i===0) u.lead=true; if(c.deployAnywhere) u.parachute=true; }
     fxRing(x,y,0.2,1.5,0.45,TEAMC[team].light); sfx('deploy');
-    if(c.champ){ feedLog(`👑 ${team===0?'Your':'Enemy'} Champion ${c.name} enters!`,team); G.tapCd[team]=3; }
+    if(c.champ){ feedLog(`👑 ${G.local2?(team===0?'Blue':'Red'):team===0?'Your':'Enemy'} Champion ${c.name} enters!`,team); G.tapCd[team]=3; }
   }
   G.hands[team][idx]=G.queues[team].shift(); G.queues[team].push(id);
   if(team===1 && Math.random()<0.08) aiEmote('taunt');
@@ -449,7 +449,7 @@ function update(dt){
     if(t===0&&G.mission&&G.mission.bank!=null){ add=Math.max(0,Math.min(add,G.mission.bank,10-G.elixir[0])); G.mission.bank-=add; }   // Academy "Tight Budget": a fixed allowance
     G.elixir[t]=Math.min(10,G.elixir[t]+add); }
   if(G.mode.chaos){ G.chaosT-=dt; if(G.chaosT<=0){ G.chaosT=20; const ev=CHAOS_EVENTS[Math.random()*CHAOS_EVENTS.length|0]; ev.run(); showBanner(ev.icon+' '+ev.name,'Chaos event!',1.6,'#ffd34d'); feedLog(`${ev.icon} Chaos: ${ev.name}`,-1); sfx('power'); } }
-  G.aiTimer-=dt; if(G.aiTimer<=0&&!G.online){ G.aiTimer=G.diff.think*rnd(0.7,1.3); aiAct(1); }
+  G.aiTimer-=dt; if(G.aiTimer<=0&&!G.online&&!G.local2){ G.aiTimer=G.diff.think*rnd(0.7,1.3); aiAct(1); }
   if(AUTOTEST){ G.ai0Timer-=dt; if(G.ai0Timer<=0){ G.ai0Timer=G.diff.think*rnd(0.7,1.3); aiAct(0); } }
   G.aiEmoteCd-=dt;
   for(let t=0;t<2;t++) if(G.tapCd[t]>0) G.tapCd[t]-=dt;
@@ -872,13 +872,13 @@ function decideWinner(){
 function endGame(w){
   if(G.over) return;
   if(w===-1&&(G.tour||G.aitour)){ const hp=tm=>G.towers.filter(t=>t.team===tm&&!t.dead).reduce((a,t)=>a+t.hp,0); const a=hp(0), b=hp(1); w=Math.abs(a-b)>=1?(a>b?0:1):(Math.random()<0.5?0:1); }  // knockouts need a winner
-  G.over=true; G.winner=w; G.sel=-1; G.drag=null; hideGhost();
-  if(w===-1) showBanner('DRAW','',2.2,'#ffe14d'); else if(G.time<=0) showBanner(w===0?'YOU WIN!':'YOU LOSE','',2.2,w===0?'#ffe14d':'#ff8080');
+  G.over=true; G.winner=w; G.sel=-1; G.drag=null; if(G.p1){ G.p1.sel=-1; G.p1.drag=null; G.p1.info=null; } hideGhost();
+  if(w===-1) showBanner('DRAW','',2.2,'#ffe14d'); else if(G.time<=0) showBanner(G.local2?(w===0?'🔵 BLUE WINS!':'🔴 RED WINS!'):w===0?'YOU WIN!':'YOU LOSE','',2.2,G.local2?(w===0?'#8cc2ff':'#ff8a85'):w===0?'#ffe14d':'#ff8080');
   aiEmote(w===1?'gloat':'sad',true);
 }
 function callout(at,text,col,big){ G.callouts.push({x:at.x,y:at.y,h:(at.h!=null?at.h:((at.flying?1.6:0)+2.0*(at.scale||1))),text,col,t:0,max:big?1.5:1.15,big:!!big,follow:at.uid?at:null}); }
 function showBanner(s,sub,dur,col='#fff'){ if(G) G.banner={s,sub,t:0,dur,col}; }
-function aiEmote(kind,force){
+function aiEmote(kind,force){ if(G&&G.local2) return;
   if(!G||G.online||(!force&&G.aiEmoteCd>0)) return; G.aiEmoteCd=8;
   const em=G.th.emotes; const txt = kind==='gloat'?em[2]: kind==='sad'?em[3]: Math.random()<0.5?em[0]:em[1];
   G.emotes.push({team:1,text:txt,t:0});
