@@ -243,7 +243,7 @@ one path may go to tier 4 and one other to tier 2. 40 rounds then Freeplay; thre
   6 → 1000 damage, 7 → 1230, 8 or more → spends 8 for 1500 (`sp.tiers`, handled in `playCard`).
 - Raging Bull sits out Rage mode (`MODE_BANS` in `src/sim.js`). A deck with it gets a troop from the arena's starter cards instead, for that battle only.
 - New card **Police Officer** (Supreme Court, 5 Broke Bucks, epic): 750 HP, 150 damage a hit, 1 hit a second, ground troops only.
-  Every 3rd hit is a taser (double damage plus a 1s stun, `onHit.crit[3]`). When it dies its hat drops and stuns enemies within 3 tiles for 0.5s (`death.stunR`).
+  Every 3rd hit is a taser (double damage plus a 1s stun, `onHit.crit[3]`). When it dies its hat drops: 300 damage and a 1.5s stun to enemy troops within 5 tiles (`death.stunR`, changed Dec 29 from a 3-tile 0.5s stun with no damage).
 - Draft reworked (`src/draft.js`). Every card in the game is in the draw, locked cards and chest legendaries included, and Draft is open from the start.
   You make 8 picks from three cards at a time: 4 for your own deck and 4 for your opponent's. Your deck is your 4 plus the 4 they picked for you.
   Online with a friend: pick Draft before creating a room. Both players draft at once; the host combines the picks, shows both decks and starts the battle at equal levels.

@@ -216,7 +216,7 @@ function killUnit(u,killer){
     if(d.rage){ G.clouds.push({team:owner,x:u.x,y:u.y,r:d.rage[0],dps:0,t:d.rage[1],max:d.rage[1],slow:0,towerPct:0,rage:true,col:'#ff3d3d',tick:0}); fxRing(u.x,u.y,0.3,d.rage[0],0.6,'#ff3d3d'); callout({x:u.x,y:u.y,h:1.6},d.rageCallout||'RAGE! 💢','#ff6b6b',true); }
     if(d.steal){ const foe=1-owner, took=Math.min(d.steal,G.elixir[foe]); G.elixir[foe]-=took; G.elixir[owner]=Math.min(10,G.elixir[owner]+took);
       callout({x:u.x,y:u.y,h:2},took>0?`STOLE ${Math.round(took*10)/10} 💵`:'NOTHING TO STEAL','#85bb65',true); fxBurst(u.x,1,u.y,16,'#85bb65',4,0.2,0.6,6,true); }
-    if(d.stunR){ for(const e of enemiesIn(owner,u.x,u.y,d.stunR[0],{towers:false})) e.stun=Math.max(e.stun,d.stunR[1]);
+    if(d.stunR){ if(d.stunR[2]) areaDamage(owner,u.x,u.y,d.stunR[0],d.stunR[2],{towers:false}); for(const e of enemiesIn(owner,u.x,u.y,d.stunR[0],{towers:false})) if(!e.dead) e.stun=Math.max(e.stun,d.stunR[1]);
       fxRing(u.x,u.y,0.3,d.stunR[0],0.5,'#9ff0ff'); fxBurst(u.x,0.8,u.y,16,'#1b2440',3,0.2,0.5,6,true); sfx('zap'); }
     if(d.callout) callout({x:u.x,y:u.y,h:1.8},d.callout,'#ff6b6b',true);
     if(d.elixir){ G.elixir[owner]=Math.min(10,G.elixir[owner]+d.elixir); callout({x:u.x,y:u.y,h:1.8},`+${d.elixir} 💵`,'#85bb65',true); for(let i=0;i<14;i++) PSA.spawn(u.x+rnd(-0.4,0.4),1,u.y+rnd(-0.4,0.4),rnd(-2,2),rnd(2,5),rnd(-2,2),0.8,0.3,'#85bb65',1,6); sfx('power'); }

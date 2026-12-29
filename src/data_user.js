@@ -229,9 +229,9 @@ if(CARDS.sumo) CARDS.sumo.hp=4000;
 })();
 // owner's Dec 27 list
 CARDS.police={name:'Police Officer',short:'Police',cost:5,rar:'epic',role:'mini',hp:750,dmg:150,hs:1.0,range:0.7,speed:1.0,radius:0.42,mass:4,
-  atk:{k:'melee'},onHit:{crit:[3,2,'TASER! ⚡',1]},death:{stunR:[3,0.5],callout:'👮 HAT DROP!'},anim:'slam',
+  atk:{k:'melee'},onHit:{crit:[3,2,'TASER! ⚡',1]},death:{stunR:[5,1.5,300],callout:'👮 HAT DROP!'},anim:'slam',
   model:HU({skin:'#c68b5e',hat:['police','#1b2440'],outfit:['uniform','#1b2440','T'],prop:'baton'}),
-  desc:'Keeps the peace with a baton (150 damage a second, ground troops only). Every third hit is a taser zap for double damage that stuns the target. When it goes down, its police hat drops and stuns every enemy within 3 tiles for 0.5s.'};
+  desc:'Keeps the peace with a baton (150 damage a second, ground troops only). Every third hit is a taser zap for double damage that stuns the target. When it goes down, its police hat drops: 300 damage to every enemy troop within 5 tiles, and they are stunned for 1.5s.'};
 (function(){ const B=(k,o)=>{ if(CARDS[k]) Object.assign(CARDS[k],o); }, S=(k,o)=>{ if(CARDS[k]&&CARDS[k].sp) Object.assign(CARDS[k].sp,o); };
   B('cameraop',{cost:2,hs:1.5});
   B('tellallhut',{hp:2000}); B('seccam',{hp:1000}); B('sniper',{hp:320});
